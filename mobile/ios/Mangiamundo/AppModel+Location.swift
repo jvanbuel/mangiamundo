@@ -74,9 +74,10 @@ extension AppModel {
                 return
             }
             let located = try await api.locateArea(lat: lat, lng: lng)
-            // The city by default; someone who narrowed to their postal code before keeps that.
-            let keepPostalCode = location?.fromGPS == true && location?.area.kind == .postalCode
-            guard let area = (keepPostalCode ? located.postalCode : nil) ?? located.city ?? located.postalCode else {
+            // The city by default; someone who narrowed to their postal code or widened to their
+            // country before keeps that.
+            let kept = location?.fromGPS == true ? location?.area.kind : nil
+            guard let area = located.pick(keeping: kept) else {
                 if !quiet || location == nil {
                     locateError = "No city or postal code found here. Search for your city instead."
                 }

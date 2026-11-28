@@ -130,7 +130,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Cities and postal codes matching what someone typed.
+         * Cities and postal codes matching what someone typed, after the countries served whole
+         *     whose name starts with it.
          * @description For a search someone submits: `/api/areas/suggest` is the one to call while they type.
          */
         get: operations["search_areas"];
@@ -149,7 +150,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The city and postal code a point (usually the device's position) lies in. */
+        /**
+         * The city and postal code a point (usually the device's position) lies in, and the
+         *     country when it is served whole.
+         */
         get: operations["locate_area"];
         put?: never;
         post?: never;
@@ -166,7 +170,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Suggestions while someone types a city or postal code. */
+        /**
+         * Suggestions while someone types a city or postal code, after the countries served
+         *     whole whose name starts with it.
+         */
         get: operations["suggest_areas"];
         put?: never;
         post?: never;
@@ -389,7 +396,7 @@ export interface paths {
         };
         /**
          * Places in the area: open first, then closed, then unknown hours, alphabetical
-         *     within each group.
+         *     within each group. In a whole country, nearest first within each group instead.
          */
         get: operations["places"];
         put?: never;
@@ -859,7 +866,7 @@ export interface components {
          * @enum {string}
          */
         AdditionStatus: "pending" | "confirmed" | "duplicate";
-        /** @description A place people pick as their location: a city or a postal code. */
+        /** @description A place people pick as their location: a city, a postal code or a whole country. */
         AreaInfo: {
             /** @description Where it is, to tell same-named areas apart: "Vlaams-Brabant, Belgium". */
             detail: string | null;
@@ -877,7 +884,7 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        AreaKind: "city" | "postal_code";
+        AreaKind: "city" | "postal_code" | "country";
         /** @description An area as clients see it. */
         AreaView: components["schemas"]["AreaInfo"] & {
             /** Format: int64 */
@@ -1174,6 +1181,7 @@ export interface components {
         /** @description The areas a point lies in. */
         Located: {
             city: components["schemas"]["AreaInfo"] | null;
+            country: components["schemas"]["AreaInfo"] | null;
             postal_code: components["schemas"]["AreaInfo"] | null;
         };
         MonthlyQuests: {

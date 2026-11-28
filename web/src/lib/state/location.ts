@@ -23,8 +23,17 @@ export function recentFix() {
 	return gpsFix && Date.now() - gpsFix.at < 10 * 60_000 ? gpsFix : null;
 }
 
-function optionsOf(located: Located): Area[] {
-	return [located.city, located.postal_code].filter((a): a is Area => a !== null);
+/** The areas to switch between at a GPS position, widest first: the country, when it is
+ * served whole, then the city and the postal code. */
+export function optionsOf(located: Located): Area[] {
+	return [located.country, located.city, located.postal_code].filter((a): a is Area => a !== null);
+}
+
+/** The area to show at a GPS position: the city by default, but someone who narrowed to
+ * their postal code or widened to their country keeps that. */
+export function areaAt(located: Located, current: Location | null): Area | null {
+	const kept = current?.source === 'gps' ? located[current.area.kind] : null;
+	return kept || located.city || located.postal_code;
 }
 
 export async function setLocation(location: Location) {
@@ -61,13 +70,13 @@ export function forgetRecent(id: string) {
 	saveRecents(app.recents.filter((a) => a.id !== id));
 }
 
-/** Picks a city or postal code from a search. */
+/** Picks a city, postal code or country from a search. */
 export async function chooseArea(area: Area) {
 	if (app.placeId) closePlace();
 	await setLocation({ area, lat: area.lat, lng: area.lng, source: 'search', options: [] });
 }
 
-/** Switches between the city and the postal code found at the GPS position. */
+/** Switches between the country, the city and the postal code found at the GPS position. */
 export async function switchArea(area: Area) {
 	const current = app.location;
 	if (!current || current.area.id === area.id) return;
@@ -123,11 +132,8 @@ export async function locate(quiet = false) {
 		// A background move leaves open details alone: a place doesn't depend on the area.
 		if (!quiet && app.placeId) closePlace();
 		const located = await api.locateArea(coords.latitude, coords.longitude);
-		// The city by default; someone who narrowed to their postal code keeps that. Read the
-		// selection now: it may have changed while the lookup ran.
-		const current = app.location;
-		const keepPostalCode = current?.source === 'gps' && current.area.kind === 'postal_code';
-		const area = (keepPostalCode && located.postal_code) || located.city || located.postal_code;
+		// Read the selection now: it may have changed while the lookup ran.
+		const area = areaAt(located, app.location);
 		if (!area) throw new Error('No city or postal code found here. Search for your city instead.');
 		await setLocation({
 			area,

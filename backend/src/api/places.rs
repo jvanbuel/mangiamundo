@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
 use super::{ApiError, ApiResult, ErrorBody, MaybeUser, Path, Query};
-use crate::providers::osm;
+use crate::providers::{osm, AreaKind};
 use crate::store::{self, HoursStatus, PlaceView};
 use crate::{areas, catalog, game, geo, hours, AppState};
 
@@ -23,7 +23,7 @@ pub(super) struct PlacesQuery {
 }
 
 /// Places in the area: open first, then closed, then unknown hours, alphabetical
-/// within each group.
+/// within each group. In a whole country, nearest first within each group instead.
 #[utoipa::path(
     get, path = "/api/places", tag = "game", params(PlacesQuery),
     security((), ("token" = [])),
@@ -47,8 +47,13 @@ pub(super) async fn places(
     for place in &mut places {
         complete(place, from_lat, from_lng, now);
     }
-    // Open first, then closed, then unknown hours; alphabetical within each group.
-    places.sort_by_cached_key(|p| (group(p), p.name.to_lowercase()));
+    // Open first, then closed, then unknown hours; alphabetical within each group, except
+    // across a country, where a place an hour away is not like one round the corner.
+    if info.kind == AreaKind::Country {
+        places.sort_by_key(|p| (group(p), p.distance_m));
+    } else {
+        places.sort_by_cached_key(|p| (group(p), p.name.to_lowercase()));
+    }
     Ok(Json(places))
 }
 

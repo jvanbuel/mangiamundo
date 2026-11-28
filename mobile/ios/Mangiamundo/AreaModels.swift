@@ -1,6 +1,7 @@
 import Foundation
 
-/// A city (every postal code in it) or a single postal code.
+/// A city (every postal code in it), a single postal code, or a whole country where the
+/// server serves one as a single area (Belgium, so far).
 struct Area: Codable, Equatable, Identifiable {
     /// Opaque, e.g. "osm-relation-196311".
     let id: String
@@ -16,6 +17,7 @@ struct Area: Codable, Equatable, Identifiable {
 enum AreaKind: String, Codable {
     case city
     case postalCode = "postal_code"
+    case country
 
     /// A kind this app doesn't know yet reads as a city instead of failing.
     init(from decoder: Decoder) throws {
@@ -35,8 +37,21 @@ struct AreaProgress: Decodable, Equatable {
 struct Located: Decodable {
     let city: Area?
     let postalCode: Area?
+    let country: Area?
 
-    var options: [Area] { [city, postalCode].compactMap { $0 } }
+    /// The areas to switch between, widest first.
+    var options: [Area] { [country, city, postalCode].compactMap { $0 } }
+
+    /// The area to show: the one of the `kept` kind when there is one, else the city.
+    func pick(keeping kept: AreaKind?) -> Area? {
+        let other: Area?
+        switch kept {
+        case .country: other = country
+        case .postalCode: other = postalCode
+        case .city, nil: other = nil
+        }
+        return other ?? city ?? postalCode
+    }
 }
 
 /// The area the user is exploring: a city or a postal code, found by GPS or a search.
@@ -46,6 +61,6 @@ struct SavedLocation: Codable, Equatable {
     var lat: Double
     var lng: Double
     var fromGPS: Bool
-    /// The city and postal code found at the GPS position, to switch between.
+    /// The country, city and postal code found at the GPS position, to switch between.
     var options: [Area] = []
 }

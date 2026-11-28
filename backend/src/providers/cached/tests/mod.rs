@@ -38,6 +38,7 @@ impl AreaDirectory for Inner {
         Ok(Located {
             city: Some(info("osm-relation-1", AreaKind::City)),
             postal_code: None,
+            country: None,
         })
     }
 

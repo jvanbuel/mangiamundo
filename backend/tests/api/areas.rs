@@ -42,6 +42,76 @@ async fn a_postal_code_holds_part_of_its_city() {
 }
 
 #[tokio::test]
+async fn a_whole_country_holds_its_cities() {
+    let app = app().await;
+    let (_, here) = call(
+        &app,
+        "GET",
+        "/api/areas/locate?lat=50.8798&lng=4.71",
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(here["country"]["id"], "demo-belgium");
+    assert_eq!(here["country"]["kind"], "country");
+    let (_, paris) = call(
+        &app,
+        "GET",
+        "/api/areas/locate?lat=48.8566&lng=2.3522",
+        None,
+        None,
+    )
+    .await;
+    assert!(paris["city"].is_object());
+    assert!(paris["country"].is_null(), "France isn't served whole");
+    let (_, found) = call(&app, "GET", "/api/areas?q=belg", None, None).await;
+    assert_eq!(found[0]["id"], "demo-belgium");
+    let (_, suggested) = call(&app, "GET", "/api/areas/suggest?q=Bel", None, None).await;
+    assert_eq!(suggested[0]["id"], "demo-belgium");
+
+    let codes = |d: &Value| -> Vec<String> {
+        d["countries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["code"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let (status, belgium) = call(&app, "GET", "/api/discover?area=demo-belgium", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(belgium["area"]["name"], "Belgium");
+    let (_, leuven) = call(&app, "GET", &format!("/api/discover?{HERE}"), None, None).await;
+    let (_, antwerp) = call(&app, "GET", "/api/discover?area=demo-antwerp", None, None).await;
+    let all = codes(&belgium);
+    assert!(codes(&leuven)
+        .iter()
+        .chain(&codes(&antwerp))
+        .all(|c| all.contains(c)));
+    assert!(all.len() > codes(&leuven).len());
+
+    // Across a country, nearest first within each group of opening hours.
+    let country = &all[0];
+    let (_, places) = call(
+        &app,
+        "GET",
+        &format!("/api/places?area=demo-belgium&country={country}&lat=50.88&lng=4.70"),
+        None,
+        None,
+    )
+    .await;
+    let places = places.as_array().unwrap();
+    let key = |p: &Value| {
+        let group = match p["hours"]["status"]["open"].as_bool() {
+            Some(true) => 0,
+            Some(false) => 1,
+            None => 2,
+        };
+        (group, p["distance_m"].as_u64().unwrap())
+    };
+    assert!(places.windows(2).all(|w| key(&w[0]) <= key(&w[1])));
+}
+
+#[tokio::test]
 async fn areas_can_be_searched_and_located() {
     let app = app().await;
     let (status, found) = call(&app, "GET", "/api/areas?q=leuv", None, None).await;

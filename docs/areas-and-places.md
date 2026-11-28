@@ -1,17 +1,25 @@
 # Areas and places
 
-## Areas: cities and postal codes
+## Areas: cities, postal codes and whole countries
 
 A location is a city (every postal code in it, e.g. Leuven covers 3000, 3001, 3010,
-3012 and 3018) or a single postal code. With GPS the app picks the city you're in
-and offers to narrow it to your postal code.
+3012 and 3018), a single postal code, or a whole country where the server can serve
+one (Belgium, so far). With GPS the app picks the city you're in and offers to narrow
+it to your postal code, or to widen it to all of Belgium. Progress, quests and badges
+count per area, so playing all of Belgium is a game of its own next to your city's.
 
 Areas are OpenStreetMap boundaries (`boundary=administrative` at municipality level,
 and `boundary=postal_code`). Nominatim finds them and provides the outline; Overpass
 is asked for the restaurants in the outline's bounding box, and only those inside
 the outline are kept. So restaurants without an `addr:postcode` tag count too.
 Where a country has no postal-code boundaries in OpenStreetMap, only cities are
-offered. Areas larger than 1.5° are refused.
+offered. Areas larger than 1.5° are refused, except the countries the places provider
+serves whole from its local copy (`COUNTRIES` in `backend/src/providers/osm/local_copy.rs`):
+those come from the copy in about a second, with no Overpass query. A country is never
+found by Nominatim's search: the API offers the ones served whole when a search starts
+with their name, and when a located city or postal code lies in one (going by its
+`detail`, e.g. "Flemish Brabant, Belgium"). Its places are listed nearest first, as a
+place an hour away isn't like one round the corner.
 
 ## Where the restaurants come from
 
@@ -20,7 +28,7 @@ Set `PLACES_PROVIDER` (see `backend/.env.example` for all settings).
 | Provider | Key | Coverage |
 | --- | --- | --- |
 | `osm` (default) | none | OpenStreetMap `cuisine=*` tags via Overpass (the main server plus two mirrors, tried in order; override with `OVERPASS_URLS`), areas via Nominatim (at most one request per second, per its usage policy). About 110 national cuisines. Quality depends on local mappers. |
-| `demo` | none | Made-up restaurants in a few cities, each split into two made-up postal codes. For development and tests. |
+| `demo` | none | Made-up restaurants in a few cities, each split into two made-up postal codes, and Belgium whole (its four demo cities). For development and tests. |
 
 The cuisine → country table lives in `backend/src/catalog.rs`. Regional labels
 ("asian", "mediterranean") and globalised dishes (pizza, kebab, burger) are left

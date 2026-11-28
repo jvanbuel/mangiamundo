@@ -10,17 +10,26 @@ use super::elements::{places, unknown};
 use super::queries::import_query;
 use super::Overpass;
 use crate::geo::Bbox;
-use crate::providers::{Boundary, FoundPlace, Lookup, PlacesProvider};
+use crate::providers::{Boundary, FoundPlace, Lookup, PlacesProvider, WholeCountry};
 use crate::store;
 
 /// The area kept as a local copy: Belgium plus a margin, so border towns such as
-/// Lille, Maastricht and Aachen are covered too.
+/// Lille, Maastricht and Aachen are covered too. Belgium's outline reaches 2.39° east at
+/// sea, so the whole country is covered and can be served as one area ([`COUNTRIES`]).
 pub const IMPORT_BBOX: Bbox = Bbox {
     south: 49.4,
-    west: 2.4,
+    west: 2.3,
     north: 51.6,
     east: 6.5,
 };
+/// The countries inside [`IMPORT_BBOX`], served whole from the local copy.
+pub const COUNTRIES: &[WholeCountry] = &[WholeCountry {
+    id: "osm-relation-52411",
+    name: "Belgium",
+    lat: 50.640_281,
+    lng: 4.666_715,
+}];
+
 /// How often the local copy is refreshed, and how soon a failed import is retried.
 const IMPORT_EVERY_SECS: i64 = 86_400;
 const IMPORT_RETRY: Duration = Duration::from_hours(1);
@@ -120,6 +129,10 @@ impl PlacesProvider for WithImport {
 
     async fn local(&self, area: &Boundary) -> anyhow::Result<Option<Vec<FoundPlace>>> {
         from_import(&self.db, area).await
+    }
+
+    fn countries(&self) -> &'static [WholeCountry] {
+        COUNTRIES
     }
 
     fn expected_secs(&self, area: &Boundary) -> f64 {

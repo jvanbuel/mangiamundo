@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import app.mangiamundo.core.Area
-import app.mangiamundo.core.AreaKind
 import app.mangiamundo.core.withRecent
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -72,11 +71,11 @@ internal class LocationModel(private val vm: AppViewModel) {
                 // up, since a short walk can cross a postal-code boundary.
                 if (moved || !quiet) {
                     val located = runCatching { api.locateArea(fix.latitude, fix.longitude) }.getOrNull()
-                    // The city by default; someone who narrowed to their postal code keeps that. Read
-                    // the selection now: it may have changed while the lookup ran.
+                    // The city by default; someone who narrowed to their postal code or widened to
+                    // their country keeps that. Read the selection now: it may have changed while
+                    // the lookup ran.
                     val current = vm.location
-                    val keepPostalCode = current?.fromGps == true && current.area.kind == AreaKind.POSTAL_CODE
-                    val area = located?.let { (if (keepPostalCode) it.postalCode else null) ?: it.city ?: it.postalCode }
+                    val area = located?.pick(current?.takeIf { it.fromGps }?.area?.kind)
                     if (located == null || area == null) {
                         if (!quiet || vm.location == null) {
                             locateError = "No city or postal code found here. Search for your city instead."

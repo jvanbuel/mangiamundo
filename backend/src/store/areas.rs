@@ -5,7 +5,7 @@ use sqlx::{Row, SqlitePool};
 use crate::geo::Shape;
 use crate::providers::{AreaInfo, AreaKind, Boundary, FoundPlace};
 
-/// A cached provider lookup for a city or postal code.
+/// A cached provider lookup for a city, postal code or country.
 #[derive(Debug, Clone)]
 pub struct Area {
     pub boundary: Boundary,
@@ -23,6 +23,16 @@ pub(super) fn kind_name(kind: AreaKind) -> &'static str {
     match kind {
         AreaKind::City => "city",
         AreaKind::PostalCode => "postal_code",
+        AreaKind::Country => "country",
+    }
+}
+
+fn kind_of(name: &str) -> Option<AreaKind> {
+    match name {
+        "city" => Some(AreaKind::City),
+        "postal_code" => Some(AreaKind::PostalCode),
+        "country" => Some(AreaKind::Country),
+        _ => None,
     }
 }
 
@@ -32,11 +42,7 @@ pub async fn find_area(db: &SqlitePool, id: &str) -> sqlx::Result<Option<Area>> 
         .fetch_optional(db)
         .await?;
     Ok(row.and_then(|r| {
-        let kind = match r.get::<String, _>("kind").as_str() {
-            "city" => AreaKind::City,
-            "postal_code" => AreaKind::PostalCode,
-            _ => return None,
-        };
+        let kind = kind_of(r.get("kind"))?;
         let shape: Shape = serde_json::from_str(r.get("shape")).ok()?;
         Some(Area {
             boundary: Boundary {
@@ -168,12 +174,13 @@ pub async fn areas_of_place(db: &SqlitePool, place_id: &str) -> sqlx::Result<Vec
         .await
 }
 
-/// The cached areas whose outline holds a point, by id.
+/// The cached cities and postal codes whose outline holds a point, by id. Countries are
+/// left out: they are larger, and known without an outline.
 pub async fn areas_containing(db: &SqlitePool, lat: f64, lng: f64) -> sqlx::Result<Vec<Boundary>> {
-    // Areas are at most 1.5° across, so any area holding the point is centred within that.
+    // Cities are at most 1.5° across, so any city holding the point is centred within that.
     let near = sqlx::query(
         "SELECT id, name, kind, detail, lat, lng, shape FROM areas
-         WHERE lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY id",
+         WHERE kind != 'country' AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY id",
     )
     .bind(lat - 1.5)
     .bind(lat + 1.5)
@@ -184,11 +191,7 @@ pub async fn areas_containing(db: &SqlitePool, lat: f64, lng: f64) -> sqlx::Resu
     Ok(near
         .into_iter()
         .filter_map(|r| {
-            let kind = match r.get::<String, _>("kind").as_str() {
-                "city" => AreaKind::City,
-                "postal_code" => AreaKind::PostalCode,
-                _ => return None,
-            };
+            let kind = kind_of(r.get("kind"))?;
             let shape: Shape = serde_json::from_str(r.get("shape")).ok()?;
             shape.contains(lat, lng).then(|| Boundary {
                 info: AreaInfo {

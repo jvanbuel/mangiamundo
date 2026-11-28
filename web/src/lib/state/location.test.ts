@@ -78,3 +78,24 @@ describe('here', () => {
 		expect(where.here()).toBeNull();
 	});
 });
+
+describe('areaAt', () => {
+	const city = area({ id: 'city', kind: 'city' });
+	const code = area({ id: 'code', kind: 'postal_code' });
+	const country = area({ id: 'country', kind: 'country' });
+	const located = { city, postal_code: code, country };
+
+	it('offers the country first, then the city and the postal code', () => {
+		expect(where.optionsOf(located).map((a) => a.id)).toEqual(['country', 'city', 'code']);
+		expect(where.optionsOf({ ...located, country: null }).map((a) => a.id)).toEqual(['city', 'code']);
+	});
+
+	it('is the city, unless a narrower or wider area was picked here', () => {
+		expect(where.areaAt(located, null)).toBe(city);
+		expect(where.areaAt(located, location({ source: 'gps', area: country }))).toBe(country);
+		expect(where.areaAt(located, location({ source: 'gps', area: code }))).toBe(code);
+		expect(where.areaAt(located, location({ source: 'search', area: country }))).toBe(city);
+		expect(where.areaAt({ ...located, country: null }, location({ source: 'gps', area: country }))).toBe(city);
+		expect(where.areaAt({ ...located, city: null }, null)).toBe(code);
+	});
+});

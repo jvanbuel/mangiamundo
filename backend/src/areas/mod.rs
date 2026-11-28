@@ -4,6 +4,7 @@
 //! took a provider request, a read of the local copy or nothing at all is decided here,
 //! as is what a progress wheel shows meanwhile.
 
+use crate::providers::{AreaInfo, Located, WholeCountry};
 use crate::store::{self, Area};
 use crate::AppState;
 
@@ -12,7 +13,8 @@ mod loads;
 pub use loads::{LoadDone, Loads};
 
 /// The largest area served, in degrees of latitude and longitude: a big city fits, a
-/// region or a country (which would make for a huge Overpass query) doesn't.
+/// region or a country (which would make for a huge Overpass query) doesn't, unless the
+/// places provider serves that country whole.
 const MAX_AREA_DEGREES: f64 = 1.5;
 
 /// Why an area can't be served.
@@ -64,7 +66,8 @@ pub async fn resolve(state: &AppState, id: &str) -> Result<Area, Error> {
             .map_err(Error::Upstream)?
             .ok_or(Error::NotFound)?;
         let b = boundary.shape.bbox();
-        if b.north - b.south > MAX_AREA_DEGREES || b.east - b.west > MAX_AREA_DEGREES {
+        let whole = state.places.countries().iter().any(|c| c.id == id);
+        if !whole && (b.north - b.south > MAX_AREA_DEGREES || b.east - b.west > MAX_AREA_DEGREES) {
             return Err(Error::TooLarge(boundary.info.name));
         }
         boundary
@@ -119,6 +122,31 @@ pub async fn cached(state: &AppState, id: &str) -> anyhow::Result<Option<Area>> 
     };
     store::save_area(&state.db, &area, &found).await?;
     Ok(Some(area))
+}
+
+/// The country the places provider serves whole that a located city or postal code lies
+/// in, as an area of its own.
+pub fn country_of(state: &AppState, located: &Located) -> Option<AreaInfo> {
+    let area = located.city.as_ref().or(located.postal_code.as_ref())?;
+    state
+        .places
+        .countries()
+        .iter()
+        .find(|c| c.holds(area))
+        .map(WholeCountry::info)
+}
+
+/// The countries the places provider serves whole whose name starts with what someone
+/// typed, for a search or suggestions.
+pub fn countries_matching(state: &AppState, query: &str) -> Vec<AreaInfo> {
+    let query = query.trim().to_lowercase();
+    state
+        .places
+        .countries()
+        .iter()
+        .filter(|c| !query.is_empty() && c.name.to_lowercase().starts_with(&query))
+        .map(WholeCountry::info)
+        .collect()
 }
 
 fn fresh(state: &AppState, area: &Area) -> bool {

@@ -189,7 +189,7 @@
         "type": "string"
       },
       "AreaInfo": {
-        "description": "A place people pick as their location: a city or a postal code.",
+        "description": "A place people pick as their location: a city, a postal code or a whole country.",
         "properties": {
           "detail": {
             "description": "Where it is, to tell same-named areas apart: \"Vlaams-Brabant, Belgium\".",
@@ -232,7 +232,8 @@
       "AreaKind": {
         "enum": [
           "city",
-          "postal_code"
+          "postal_code",
+          "country"
         ],
         "type": "string"
       },
@@ -1047,6 +1048,17 @@
               }
             ]
           },
+          "country": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AreaInfo",
+                "description": "The whole country, where it can be played as one area (Belgium, so far)."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "postal_code": {
             "oneOf": [
               {
@@ -1060,7 +1072,8 @@
         },
         "required": [
           "city",
-          "postal_code"
+          "postal_code",
+          "country"
         ],
         "type": "object"
       },
@@ -2257,7 +2270,7 @@
             "description": "An error"
           }
         },
-        "summary": "Cities and postal codes matching what someone typed.",
+        "summary": "Cities and postal codes matching what someone typed, after the countries served whole\nwhose name starts with it.",
         "tags": [
           "areas"
         ]
@@ -2317,7 +2330,7 @@
             "description": "An error"
           }
         },
-        "summary": "The city and postal code a point (usually the device's position) lies in.",
+        "summary": "The city and postal code a point (usually the device's position) lies in, and the\ncountry when it is served whole.",
         "tags": [
           "areas"
         ]
@@ -2380,7 +2393,7 @@
             "description": "An error"
           }
         },
-        "summary": "Suggestions while someone types a city or postal code.",
+        "summary": "Suggestions while someone types a city or postal code, after the countries served\nwhole whose name starts with it.",
         "tags": [
           "areas"
         ]
@@ -2955,7 +2968,7 @@
             "token": []
           }
         ],
-        "summary": "Places in the area: open first, then closed, then unknown hours, alphabetical\nwithin each group.",
+        "summary": "Places in the area: open first, then closed, then unknown hours, alphabetical\nwithin each group. In a whole country, nearest first within each group instead.",
         "tags": [
           "game"
         ]

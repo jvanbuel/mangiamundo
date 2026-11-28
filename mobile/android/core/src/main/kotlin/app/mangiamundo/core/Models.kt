@@ -46,6 +46,9 @@ enum class AreaKind {
     /** A city, town or municipality: every postal code in it. */
     @SerialName("city") CITY,
     @SerialName("postal_code") POSTAL_CODE,
+
+    /** A whole country, where the server serves one as a single area (Belgium, so far). */
+    @SerialName("country") COUNTRY,
 }
 
 /** The areas a point lies in. */
@@ -53,8 +56,17 @@ enum class AreaKind {
 data class Located(
     val city: Area? = null,
     @SerialName("postal_code") val postalCode: Area? = null,
+    val country: Area? = null,
 ) {
-    val options: List<Area> get() = listOfNotNull(city, postalCode)
+    /** The areas to switch between, widest first. */
+    val options: List<Area> get() = listOfNotNull(country, city, postalCode)
+
+    /** The area to show: the one of the `kept` kind when there is one, else the city. */
+    fun pick(kept: AreaKind?): Area? = when (kept) {
+        AreaKind.COUNTRY -> country
+        AreaKind.POSTAL_CODE -> postalCode
+        AreaKind.CITY, null -> null
+    } ?: city ?: postalCode
 }
 
 @Serializable

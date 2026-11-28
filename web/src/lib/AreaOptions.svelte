@@ -2,7 +2,7 @@
 	import { app } from './state.svelte';
 	import type { Area } from './types';
 
-	/** Switches to the city or the postal code found at the GPS position. */
+	/** Switches to the country, the city or the postal code found at the GPS position. */
 	let { onpick }: { onpick: (area: Area) => void } = $props();
 </script>
 
@@ -14,7 +14,7 @@
 				aria-pressed={app.location.area.id === option.id}
 				onclick={() => onpick(option)}
 			>
-				<span>{option.kind === 'city' ? `All of ${option.name}` : `Only ${option.name}`}</span>
+				<span>{option.kind === 'postal_code' ? `Only ${option.name}` : `All of ${option.name}`}</span>
 			</button>
 		{/each}
 	</div>

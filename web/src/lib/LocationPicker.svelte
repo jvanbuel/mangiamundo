@@ -14,7 +14,8 @@
 	let searched = $state(false);
 	let error = $state<string | null>(null);
 
-	const kindLabel = (area: Area) => (area.kind === 'city' ? 'City' : 'Postal code');
+	const KIND_LABELS = { city: 'City', postal_code: 'Postal code', country: 'Country' } as const;
+	const kindLabel = (area: Area) => KIND_LABELS[area.kind];
 	/** Recent areas other than the current one. */
 	const recents = $derived(app.recents.filter((a) => a.id !== app.location?.area.id).slice(0, 5));
 

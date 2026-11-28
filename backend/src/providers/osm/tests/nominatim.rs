@@ -143,3 +143,25 @@ async fn nominatim_finds_leuven_and_its_postal_codes() {
         "Belgium is not a city"
     );
 }
+
+#[test]
+fn belgium_is_a_country_served_whole_from_the_local_copy() {
+    let found = serde_json::json!({"osm_type": "relation", "osm_id": 52_411, "category": "boundary",
+        "type": "administrative", "addresstype": "country", "name": "Belgium / België / Belgique",
+        "lat": "50.6402809", "lon": "4.6667145",
+        "address": {"country": "Belgium", "country_code": "be"}});
+    let belgium = area_info(&found).unwrap();
+    assert_eq!(belgium.kind, AreaKind::Country);
+    assert_eq!(belgium.name, "Belgium");
+    assert_eq!(belgium.detail, None);
+    let served = &super::super::local_copy::COUNTRIES[0];
+    assert_eq!(belgium.id, served.id);
+    assert_eq!(belgium.name, served.name);
+    // Belgium's outline as Nominatim gives it, out at sea included.
+    assert!(covered(Bbox {
+        south: 49.496_982_1,
+        west: 2.388_913_7,
+        north: 51.550_781,
+        east: 6.408_097,
+    }));
+}

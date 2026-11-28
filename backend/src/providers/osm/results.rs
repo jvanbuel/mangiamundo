@@ -15,7 +15,7 @@ pub(super) fn text<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
     value.get(key)?.as_str().filter(|s| !s.is_empty())
 }
 
-/// A Nominatim result as an area, when it is a city or postal-code boundary.
+/// A Nominatim result as an area, when it is a city, postal-code or country boundary.
 pub(super) fn area_info(r: &Value) -> Option<AreaInfo> {
     if text(r, "osm_type")? != "relation" || text(r, "category")? != "boundary" {
         return None;
@@ -33,11 +33,15 @@ pub(super) fn area_info(r: &Value) -> Option<AreaInfo> {
         ("administrative", Some(t)) if CITY_TYPES.contains(&t) => {
             (AreaKind::City, text(r, "name").or(place)?.to_string())
         }
+        ("administrative", Some("country")) => (
+            AreaKind::Country,
+            text(&address, "country").or(text(r, "name"))?.to_string(),
+        ),
         _ => return None,
     };
     let detail = [
         text(&address, "state").or(text(&address, "county")),
-        text(&address, "country"),
+        text(&address, "country").filter(|_| kind != AreaKind::Country),
     ]
     .into_iter()
     .flatten()

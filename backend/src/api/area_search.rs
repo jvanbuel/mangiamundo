@@ -7,7 +7,7 @@ use utoipa::{IntoParams, ToSchema};
 
 use super::{provider_error, ApiError, ApiResult, ErrorBody, Path, Query};
 use crate::providers::{AreaInfo, Located};
-use crate::AppState;
+use crate::{areas, AppState};
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -16,7 +16,8 @@ pub(super) struct SearchQuery {
     q: String,
 }
 
-/// Cities and postal codes matching what someone typed.
+/// Cities and postal codes matching what someone typed, after the countries served whole
+/// whose name starts with it.
 ///
 /// For a search someone submits: `/api/areas/suggest` is the one to call while they type.
 #[utoipa::path(
@@ -35,12 +36,9 @@ pub(super) async fn search_areas(
     if q.chars().count() < 2 {
         return Ok(Json(Vec::new()));
     }
-    state
-        .areas
-        .search(q)
-        .await
-        .map(Json)
-        .map_err(provider_error)
+    let mut found = areas::countries_matching(&state, q);
+    found.extend(state.areas.search(q).await.map_err(provider_error)?);
+    Ok(Json(found))
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -53,7 +51,8 @@ pub(super) struct SuggestQuery {
     lng: Option<f64>,
 }
 
-/// Suggestions while someone types a city or postal code.
+/// Suggestions while someone types a city or postal code, after the countries served
+/// whole whose name starts with it.
 #[utoipa::path(
     get, path = "/api/areas/suggest", tag = "areas", params(SuggestQuery),
     responses((status = 200, body = Vec<AreaInfo>), (status = "default", description = "An error", body = ErrorBody)),
@@ -67,12 +66,15 @@ pub(super) async fn suggest_areas(
         return Ok(Json(Vec::new()));
     }
     let near = query.lat.zip(query.lng);
-    state
-        .areas
-        .suggest(q, near)
-        .await
-        .map(Json)
-        .map_err(ApiError::Upstream)
+    let mut found = areas::countries_matching(&state, q);
+    found.extend(
+        state
+            .areas
+            .suggest(q, near)
+            .await
+            .map_err(ApiError::Upstream)?,
+    );
+    Ok(Json(found))
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -111,7 +113,8 @@ pub(super) async fn area_progress(
     )
 }
 
-/// The city and postal code a point (usually the device's position) lies in.
+/// The city and postal code a point (usually the device's position) lies in, and the
+/// country when it is served whole.
 #[utoipa::path(
     get, path = "/api/areas/locate", tag = "areas", params(LocateQuery),
     responses(
@@ -127,10 +130,11 @@ pub(super) async fn locate_area(
     if !(-90.0..=90.0).contains(&query.lat) || !(-180.0..=180.0).contains(&query.lng) {
         return Err(ApiError::BadRequest("lat/lng out of range".into()));
     }
-    state
+    let mut located = state
         .areas
         .locate(query.lat, query.lng)
         .await
-        .map(Json)
-        .map_err(provider_error)
+        .map_err(provider_error)?;
+    located.country = areas::country_of(&state, &located);
+    Ok(Json(located))
 }

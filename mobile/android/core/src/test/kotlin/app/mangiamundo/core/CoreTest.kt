@@ -65,7 +65,8 @@ class CoreTest {
         assertEquals(1, place.hours?.week?.count { it.today })
         assertTrue(places.all { it.hours?.week == null })
         assertTrue(json.decodeFromString<List<Area>>(fixture("areas")).isNotEmpty())
-        assertEquals(2, json.decodeFromString<Located>(fixture("located")).options.size)
+        val located = json.decodeFromString<Located>(fixture("located"))
+        assertEquals(listOf(AreaKind.COUNTRY, AreaKind.CITY, AreaKind.POSTAL_CODE), located.options.map { it.kind })
         assertEquals(96, json.decodeFromString<List<UnknownPlace>>(fixture("unknown-places")).first().distanceM)
         assertEquals("area not found", json.decodeFromString<ErrorBody>(fixture("error")).error)
         val added = client.decodeAdded(fixture("added"))
@@ -174,6 +175,17 @@ class CoreTest {
         // A kind this app doesn't know yet doesn't break decoding.
         val newer = json.decodeFromString<Area>("""{"id":"x","name":"Mitte","kind":"district","lat":52.5,"lng":13.4}""")
         assertEquals(AreaKind.CITY, newer.kind)
+    }
+
+    @Test
+    fun picksTheCityUnlessAnotherKindWasKept() {
+        val located = json.decodeFromString<Located>(fixture("located"))
+        assertEquals(located.city, located.pick(null))
+        assertEquals(located.city, located.pick(AreaKind.CITY))
+        assertEquals(located.country, located.pick(AreaKind.COUNTRY))
+        assertEquals(located.postalCode, located.pick(AreaKind.POSTAL_CODE))
+        assertEquals(located.city, located.copy(country = null).pick(AreaKind.COUNTRY))
+        assertEquals(located.postalCode, located.copy(city = null).pick(null))
     }
 
     @Test

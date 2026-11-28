@@ -1,10 +1,10 @@
 //! Offline provider with made-up restaurants in a few cities, each split into two
-//! made-up postal codes. Useful for development and tests: the same area always yields
-//! the same places, and nothing leaves the machine.
+//! made-up postal codes, and Belgium as a whole: its four cities. Useful for development
+//! and tests: the same area always yields the same places, and nothing leaves the machine.
 
 use async_trait::async_trait;
 
-use super::{AreaDirectory, AreaInfo, Boundary, FoundPlace, Located, PlacesProvider};
+use super::{AreaDirectory, AreaInfo, Boundary, FoundPlace, Located, PlacesProvider, WholeCountry};
 use crate::geo::Shape;
 
 mod cities;
@@ -13,6 +13,23 @@ mod rng;
 use cities::{city_of, City, CITIES};
 
 pub struct Demo;
+
+/// The demo's one country served whole.
+const COUNTRIES: &[WholeCountry] = &[WholeCountry {
+    id: "demo-belgium",
+    name: "Belgium",
+    lat: 50.85,
+    lng: 4.35,
+}];
+
+/// The cities of a country served whole.
+fn cities_in(country: &WholeCountry) -> impl Iterator<Item = &'static City> + '_ {
+    CITIES.iter().filter(|c| c.country == country.name)
+}
+
+fn country_of(id: &str) -> Option<&'static WholeCountry> {
+    COUNTRIES.iter().find(|c| c.id == id)
+}
 
 #[async_trait]
 impl PlacesProvider for Demo {
@@ -25,6 +42,9 @@ impl PlacesProvider for Demo {
         area: &Boundary,
         _on_next_server: &(dyn Fn() + Send + Sync),
     ) -> anyhow::Result<Vec<FoundPlace>> {
+        if let Some(country) = country_of(&area.info.id) {
+            return Ok(cities_in(country).flat_map(City::places).collect());
+        }
         let Some(city) = city_of(&area.info.id) else {
             return Ok(Vec::new());
         };
@@ -33,6 +53,10 @@ impl PlacesProvider for Demo {
             .into_iter()
             .filter(|p| area.shape.contains(p.lat, p.lng))
             .collect())
+    }
+
+    fn countries(&self) -> &'static [WholeCountry] {
+        COUNTRIES
     }
 }
 
@@ -68,10 +92,22 @@ impl AreaDirectory for Demo {
         Ok(Located {
             city: Some(city.info()),
             postal_code,
+            country: None,
         })
     }
 
     async fn boundary(&self, id: &str) -> anyhow::Result<Option<Boundary>> {
+        if let Some(country) = country_of(id) {
+            let shape = Shape(
+                cities_in(country)
+                    .flat_map(|c| Shape::rect(c.bbox()).0)
+                    .collect(),
+            );
+            return Ok(Some(Boundary {
+                info: country.info(),
+                shape,
+            }));
+        }
         Ok(city_of(id).and_then(|c| c.boundaries().into_iter().find(|b| b.info.id == id)))
     }
 }
@@ -97,6 +133,22 @@ mod tests {
             "same ids in the city and its postal codes"
         );
         assert!(Demo.boundary("demo-nowhere").await.unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn belgium_is_its_four_cities() {
+        let belgium = Demo.boundary("demo-belgium").await.unwrap().unwrap();
+        let leuven = Demo.boundary("demo-leuven").await.unwrap().unwrap();
+        let all = PlacesProvider::search(&Demo, &belgium, &|| ())
+            .await
+            .unwrap();
+        let in_leuven = PlacesProvider::search(&Demo, &leuven, &|| ())
+            .await
+            .unwrap();
+        assert!(in_leuven.iter().all(|p| all.contains(p)));
+        assert!(all.iter().all(|p| belgium.shape.contains(p.lat, p.lng)));
+        assert!(all.iter().any(|p| p.id.starts_with("demo-antwerp-")));
+        assert!(!all.iter().any(|p| p.id.starts_with("demo-paris-")));
     }
 
     #[tokio::test]

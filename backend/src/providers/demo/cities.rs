@@ -22,7 +22,7 @@ const NAMES: &[&str] = &[
 pub(super) struct City {
     slug: &'static str,
     pub(super) name: &'static str,
-    country: &'static str,
+    pub(super) country: &'static str,
     lat: f64,
     lng: f64,
     /// Postal codes of the west and east halves.

@@ -103,7 +103,7 @@ fun LocationPicker(vm: AppViewModel, onUseGps: () -> Unit, onDone: () -> Unit) {
                         icon = {},
                     ) {
                         Text(
-                            if (option.kind == AreaKind.CITY) "All of ${option.name}" else "Only ${option.name}",
+                            if (option.kind == AreaKind.POSTAL_CODE) "Only ${option.name}" else "All of ${option.name}",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -174,7 +174,11 @@ private fun AreaRow(area: Area, modifier: Modifier, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     Column(modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(10.dp)) {
         Text(area.name, color = colors.text)
-        val kind = if (area.kind == AreaKind.CITY) "City" else "Postal code"
+        val kind = when (area.kind) {
+            AreaKind.CITY -> "City"
+            AreaKind.POSTAL_CODE -> "Postal code"
+            AreaKind.COUNTRY -> "Country"
+        }
         Text(listOfNotNull(kind, area.detail).joinToString(" · "), color = colors.muted, fontSize = 12.sp)
     }
 }
