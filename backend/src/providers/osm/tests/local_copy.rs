@@ -13,3 +13,13 @@ fn coverage_needs_the_whole_area_inside_the_box() {
     assert!(!covered(b(49.3, 5.0, 49.6, 5.3))); // crosses the southern edge
     assert!(!covered(b(48.81, 2.22, 48.90, 2.47))); // Paris
 }
+
+#[test]
+fn the_import_marker_names_the_box_it_was_made_for() {
+    let b = IMPORT_BBOX;
+    let name = format!(
+        "osm_import_at:{},{},{},{}",
+        b.south, b.west, b.north, b.east
+    );
+    assert_eq!(super::super::local_copy::IMPORTED_AT, name);
+}

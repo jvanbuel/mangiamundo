@@ -10,7 +10,7 @@ mod overpass;
 mod queries;
 mod results;
 
-pub use local_copy::{import, run_imports, WithImport, IMPORT_BBOX};
+pub use local_copy::{import, run_imports, WithImport, IMPORTED_AT, IMPORT_BBOX};
 pub use nominatim::Nominatim;
 pub use notes::{closed_note, cuisine_note, link, missing_place_note, note_added, note_closed};
 pub use overpass::Overpass;

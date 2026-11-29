@@ -101,6 +101,8 @@ extension AppModel {
             // A game widened to a country or the world is left alone in the background.
             if quiet, location?.home != nil { return }
             let located = try await api.locateArea(lat: lat, lng: lng)
+            // Nor one widened while the lookup ran.
+            if quiet, location?.home != nil { return }
             // The city by default; someone who narrowed to their postal code before keeps that.
             let keepPostalCode = location?.fromGPS == true && location?.here.kind == .postalCode
             guard let area = (keepPostalCode ? located.postalCode : nil) ?? located.city ?? located.postalCode else {

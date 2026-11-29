@@ -152,6 +152,8 @@ export async function locate(quiet = false) {
 		// A background move leaves open details alone: a place doesn't depend on the area.
 		if (!quiet && app.placeId) closePlace();
 		const located = await api.locateArea(coords.latitude, coords.longitude);
+		// A quiet lookup doesn't replace an area chosen while it ran.
+		if (quiet && app.location?.area.id !== previous?.area.id) return;
 		// The city by default; someone who narrowed to their postal code keeps that. Read the
 		// selection now: it may have changed while the lookup ran.
 		const current = app.location;

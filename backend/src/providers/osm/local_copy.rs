@@ -25,7 +25,9 @@ pub const IMPORT_BBOX: Bbox = Bbox {
 /// How often the local copy is refreshed, and how soon a failed import is retried.
 const IMPORT_EVERY_SECS: i64 = 86_400;
 const IMPORT_RETRY: Duration = Duration::from_hours(1);
-const IMPORTED_AT: &str = "osm_import_at";
+/// Named after the box: a copy made for an earlier, smaller box doesn't count, so after the
+/// box grows nothing is served from the copy until an import of the new box is done.
+pub const IMPORTED_AT: &str = "osm_import_at:49.4,2.3,51.6,6.5";
 
 /// Downloads every place in [`IMPORT_BBOX`] into the local copy. One large query a
 /// day is kinder to the public servers than one per area, and a failure only delays

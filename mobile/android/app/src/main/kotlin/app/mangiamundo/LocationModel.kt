@@ -103,7 +103,8 @@ internal class LocationModel(private val vm: AppViewModel) {
                         if (!quiet || vm.location == null) {
                             locateError = "No city or postal code found here. Search for your city instead."
                         }
-                    } else {
+                    } else if (!quiet || current?.home == null) {
+                        // A game widened while the lookup ran is left alone too.
                         moveTo(SavedLocation(area, fix.latitude, fix.longitude, fromGps = true, options = located.options))
                     }
                 }

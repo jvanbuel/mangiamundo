@@ -54,7 +54,7 @@ pub(super) fn country_query(code: &str, timeout_secs: u64) -> String {
     format!(
         "[out:json][timeout:{timeout_secs}][maxsize:536870912];\
          area[\"ISO3166-1\"=\"{code}\"][\"admin_level\"=\"2\"]->.country;\
-         nwr{AMENITIES}[\"cuisine\"~\"(^|[;,] *)({tags}) *([;,]|$)\",i][\"name\"](area.country);\
+         nwr{AMENITIES}[\"cuisine\"~\"(^ *|[;,] *)({tags}) *([;,]|$)\",i][\"name\"](area.country);\
          out center tags;"
     )
 }
