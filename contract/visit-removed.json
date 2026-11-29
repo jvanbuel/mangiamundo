@@ -6,7 +6,162 @@
     "level": 2,
     "level_xp": 100,
     "next_level_xp": 400,
+    "rewards": [
+      {
+        "description": "Everyone starts somewhere.",
+        "id": "nibbler",
+        "kind": "title",
+        "level": 1,
+        "name": "Curious Nibbler",
+        "unlocked": true
+      },
+      {
+        "description": "Blue seas, the way the map came.",
+        "id": "classic",
+        "kind": "theme",
+        "level": 1,
+        "name": "Classic",
+        "unlocked": true
+      },
+      {
+        "description": "The map on a clean white card.",
+        "id": "classic",
+        "kind": "card",
+        "level": 1,
+        "name": "Classic",
+        "unlocked": true
+      },
+      {
+        "description": "You know where the good snacks are.",
+        "id": "snack-scout",
+        "kind": "title",
+        "level": 2,
+        "name": "Snack Scout",
+        "unlocked": true
+      },
+      {
+        "description": "Neon pinks over a dark sea of stalls.",
+        "id": "night-market",
+        "kind": "theme",
+        "level": 2,
+        "name": "Night Market",
+        "unlocked": true
+      },
+      {
+        "description": "Following the smell of the grill.",
+        "id": "street-food-seeker",
+        "kind": "title",
+        "level": 3,
+        "name": "Street Food Seeker",
+        "unlocked": false
+      },
+      {
+        "description": "Your map on a stamped postcard.",
+        "id": "postcard",
+        "kind": "card",
+        "level": 3,
+        "name": "Postcard",
+        "unlocked": false
+      },
+      {
+        "description": "Nothing is too hot.",
+        "id": "spice-hunter",
+        "kind": "title",
+        "level": 4,
+        "name": "Spice Hunter",
+        "unlocked": false
+      },
+      {
+        "description": "Paprika, cinnamon and warm sand.",
+        "id": "spice-route",
+        "kind": "theme",
+        "level": 4,
+        "name": "Spice Route",
+        "unlocked": false
+      },
+      {
+        "description": "Your palate has a passport.",
+        "id": "flavour-voyager",
+        "kind": "title",
+        "level": 5,
+        "name": "Flavour Voyager",
+        "unlocked": false
+      },
+      {
+        "description": "Your map glowing on a dark card.",
+        "id": "night-market",
+        "kind": "card",
+        "level": 5,
+        "name": "Night Market",
+        "unlocked": false
+      },
+      {
+        "description": "An old explorer's chart, ink on paper.",
+        "id": "atlas",
+        "kind": "theme",
+        "level": 6,
+        "name": "Atlas",
+        "unlocked": false
+      },
+      {
+        "description": "Seconds, in every country.",
+        "id": "globetrotting-gourmand",
+        "kind": "title",
+        "level": 7,
+        "name": "Globetrotting Gourmand",
+        "unlocked": false
+      },
+      {
+        "description": "A gold frame for a map worth showing off.",
+        "id": "gilded",
+        "kind": "card",
+        "level": 8,
+        "name": "Gilded",
+        "unlocked": false
+      },
+      {
+        "description": "You map the world by its food.",
+        "id": "culinary-cartographer",
+        "kind": "title",
+        "level": 9,
+        "name": "Culinary Cartographer",
+        "unlocked": false
+      },
+      {
+        "description": "Violet lights over a polar night.",
+        "id": "aurora",
+        "kind": "theme",
+        "level": 9,
+        "name": "Aurora",
+        "unlocked": false
+      },
+      {
+        "description": "Northern lights behind your map.",
+        "id": "aurora",
+        "kind": "card",
+        "level": 10,
+        "name": "Aurora",
+        "unlocked": false
+      },
+      {
+        "description": "Kitchens send you their new dishes first.",
+        "id": "grand-taster",
+        "kind": "title",
+        "level": 11,
+        "name": "Grand Taster",
+        "unlocked": false
+      },
+      {
+        "description": "The world's kitchens know your name.",
+        "id": "world-palate",
+        "kind": "title",
+        "level": 12,
+        "name": "World Palate",
+        "unlocked": false
+      }
+    ],
     "streak": 1,
+    "title": "Snack Scout",
     "visits": 1,
     "xp": 175
   },
@@ -584,7 +739,162 @@
       "level": 2,
       "level_xp": 100,
       "next_level_xp": 400,
+      "rewards": [
+        {
+          "description": "Everyone starts somewhere.",
+          "id": "nibbler",
+          "kind": "title",
+          "level": 1,
+          "name": "Curious Nibbler",
+          "unlocked": true
+        },
+        {
+          "description": "Blue seas, the way the map came.",
+          "id": "classic",
+          "kind": "theme",
+          "level": 1,
+          "name": "Classic",
+          "unlocked": true
+        },
+        {
+          "description": "The map on a clean white card.",
+          "id": "classic",
+          "kind": "card",
+          "level": 1,
+          "name": "Classic",
+          "unlocked": true
+        },
+        {
+          "description": "You know where the good snacks are.",
+          "id": "snack-scout",
+          "kind": "title",
+          "level": 2,
+          "name": "Snack Scout",
+          "unlocked": true
+        },
+        {
+          "description": "Neon pinks over a dark sea of stalls.",
+          "id": "night-market",
+          "kind": "theme",
+          "level": 2,
+          "name": "Night Market",
+          "unlocked": true
+        },
+        {
+          "description": "Following the smell of the grill.",
+          "id": "street-food-seeker",
+          "kind": "title",
+          "level": 3,
+          "name": "Street Food Seeker",
+          "unlocked": false
+        },
+        {
+          "description": "Your map on a stamped postcard.",
+          "id": "postcard",
+          "kind": "card",
+          "level": 3,
+          "name": "Postcard",
+          "unlocked": false
+        },
+        {
+          "description": "Nothing is too hot.",
+          "id": "spice-hunter",
+          "kind": "title",
+          "level": 4,
+          "name": "Spice Hunter",
+          "unlocked": false
+        },
+        {
+          "description": "Paprika, cinnamon and warm sand.",
+          "id": "spice-route",
+          "kind": "theme",
+          "level": 4,
+          "name": "Spice Route",
+          "unlocked": false
+        },
+        {
+          "description": "Your palate has a passport.",
+          "id": "flavour-voyager",
+          "kind": "title",
+          "level": 5,
+          "name": "Flavour Voyager",
+          "unlocked": false
+        },
+        {
+          "description": "Your map glowing on a dark card.",
+          "id": "night-market",
+          "kind": "card",
+          "level": 5,
+          "name": "Night Market",
+          "unlocked": false
+        },
+        {
+          "description": "An old explorer's chart, ink on paper.",
+          "id": "atlas",
+          "kind": "theme",
+          "level": 6,
+          "name": "Atlas",
+          "unlocked": false
+        },
+        {
+          "description": "Seconds, in every country.",
+          "id": "globetrotting-gourmand",
+          "kind": "title",
+          "level": 7,
+          "name": "Globetrotting Gourmand",
+          "unlocked": false
+        },
+        {
+          "description": "A gold frame for a map worth showing off.",
+          "id": "gilded",
+          "kind": "card",
+          "level": 8,
+          "name": "Gilded",
+          "unlocked": false
+        },
+        {
+          "description": "You map the world by its food.",
+          "id": "culinary-cartographer",
+          "kind": "title",
+          "level": 9,
+          "name": "Culinary Cartographer",
+          "unlocked": false
+        },
+        {
+          "description": "Violet lights over a polar night.",
+          "id": "aurora",
+          "kind": "theme",
+          "level": 9,
+          "name": "Aurora",
+          "unlocked": false
+        },
+        {
+          "description": "Northern lights behind your map.",
+          "id": "aurora",
+          "kind": "card",
+          "level": 10,
+          "name": "Aurora",
+          "unlocked": false
+        },
+        {
+          "description": "Kitchens send you their new dishes first.",
+          "id": "grand-taster",
+          "kind": "title",
+          "level": 11,
+          "name": "Grand Taster",
+          "unlocked": false
+        },
+        {
+          "description": "The world's kitchens know your name.",
+          "id": "world-palate",
+          "kind": "title",
+          "level": 12,
+          "name": "World Palate",
+          "unlocked": false
+        }
+      ],
       "streak": 1,
+      "title": "Snack Scout",
       "visits": 1,
       "xp": 175
     },

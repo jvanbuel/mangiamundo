@@ -63,6 +63,16 @@ async fn sharing_progress_makes_a_public_page_that_can_be_turned_off() {
     assert_eq!(kind, "image/png");
     assert!(png.starts_with(b"\x89PNG"));
 
+    // A card style needs the level that unlocks it.
+    let (status, _) = post_shared(&app, &format!("/api/share?{HERE}&style=gilded"), &token).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "gilded comes at level 8");
+    let (status, _) = post_shared(&app, &format!("/api/share?{HERE}&style=neon"), &token).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "no such style");
+    let (status, styled) =
+        post_shared(&app, &format!("/api/share?{HERE}&style=classic"), &token).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(styled["url"], link["url"], "a new style keeps the link");
+
     // Turned off, the link is gone.
     let (status, _) = call(&app, "DELETE", "/api/share", Some(&token), None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);

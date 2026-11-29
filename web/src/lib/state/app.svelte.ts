@@ -53,6 +53,10 @@ export const app = $state({
 	locateError: null as string | null,
 	projection: 'globe' as 'globe' | 'mercator',
 	theme: 'system' as Theme,
+	/** The map theme chosen among those levels unlock, by id; shown only while unlocked. */
+	palette: 'classic',
+	/** The share card style chosen among those levels unlock, sent along when sharing. */
+	cardStyle: 'classic',
 	tab: 'countries' as 'countries' | 'badges',
 	celebrations: [] as Celebration[],
 	/** Web Push reminders: on, off, not possible here, or possible once installed (iPhone). */

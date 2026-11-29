@@ -1,0 +1,242 @@
+/* Map themes that levels unlock (the backend's `game::rewards`), on top of light and dark.
+ * Each changes the sea, land, panels and the blue of "available"; the medal colours (gold,
+ * platinum, diamond) stay, so progress reads the same in every theme. The dark variants
+ * are one selector more specific than the light ones, so they win wherever dark applies. */
+
+/* night-market */
+:root[data-palette='night-market'] {
+	--bg: #f7f1fa;
+	--panel: #ffffff;
+	--panel-raised: #f3e9f8;
+	--line: #e3d3ec;
+	--ocean: #ece0f4;
+	--land: #fffafd;
+	--map-border: #dccbe6;
+	--space: #fbf7fd;
+	--accent: #b8227a;
+	--accent-text: #9a1a66;
+	--on-accent: #ffffff;
+	--available: #d0368f;
+	--available-edge: #9a1a66;
+	--on-available: #ffffff;
+	--track: #eadcf1;
+	--glass: rgb(255 250 253 / 0.92);
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-palette='night-market']:not([data-theme='light']) {
+		--bg: #120a1f;
+		--panel: #1b1030;
+		--panel-raised: #251742;
+		--line: #3a2660;
+		--ocean: #0d0619;
+		--land: #2a1d45;
+		--map-border: #0d0619;
+		--space: #1e1236;
+		--accent: #ff5cb6;
+		--accent-text: #ff9ad3;
+		--on-accent: #22041a;
+		--available: #e0409a;
+		--available-edge: #ff8cc8;
+		--on-available: #22041a;
+		--track: #33215a;
+		--glass: rgb(27 16 48 / 0.9);
+	}
+}
+:root[data-palette='night-market'][data-theme='dark'] {
+	--bg: #120a1f;
+	--panel: #1b1030;
+	--panel-raised: #251742;
+	--line: #3a2660;
+	--ocean: #0d0619;
+	--land: #2a1d45;
+	--map-border: #0d0619;
+	--space: #1e1236;
+	--accent: #ff5cb6;
+	--accent-text: #ff9ad3;
+	--on-accent: #22041a;
+	--available: #e0409a;
+	--available-edge: #ff8cc8;
+	--on-available: #22041a;
+	--track: #33215a;
+	--glass: rgb(27 16 48 / 0.9);
+}
+
+/* spice-route */
+:root[data-palette='spice-route'] {
+	--bg: #faf3ea;
+	--panel: #fffdf9;
+	--panel-raised: #f5e9d9;
+	--line: #e6d3bb;
+	--ocean: #ecdcc2;
+	--land: #fffaf2;
+	--map-border: #d9c3a3;
+	--space: #fdf8f1;
+	--accent: #b4442a;
+	--accent-text: #94361f;
+	--on-accent: #ffffff;
+	--available: #c4512f;
+	--available-edge: #8e3820;
+	--on-available: #ffffff;
+	--track: #ecdcc8;
+	--glass: rgb(255 253 249 / 0.92);
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-palette='spice-route']:not([data-theme='light']) {
+		--bg: #1c120c;
+		--panel: #26180f;
+		--panel-raised: #322016;
+		--line: #4a3122;
+		--ocean: #150d08;
+		--land: #3a271b;
+		--map-border: #150d08;
+		--space: #2c1d13;
+		--accent: #f08a5d;
+		--accent-text: #f5ad8b;
+		--on-accent: #2a0f04;
+		--available: #e06a3c;
+		--available-edge: #f5ad8b;
+		--on-available: #2a0f04;
+		--track: #432c1e;
+		--glass: rgb(38 24 15 / 0.9);
+	}
+}
+:root[data-palette='spice-route'][data-theme='dark'] {
+	--bg: #1c120c;
+	--panel: #26180f;
+	--panel-raised: #322016;
+	--line: #4a3122;
+	--ocean: #150d08;
+	--land: #3a271b;
+	--map-border: #150d08;
+	--space: #2c1d13;
+	--accent: #f08a5d;
+	--accent-text: #f5ad8b;
+	--on-accent: #2a0f04;
+	--available: #e06a3c;
+	--available-edge: #f5ad8b;
+	--on-available: #2a0f04;
+	--track: #432c1e;
+	--glass: rgb(38 24 15 / 0.9);
+}
+
+/* atlas */
+:root[data-palette='atlas'] {
+	--bg: #f1e8d6;
+	--panel: #fbf6ea;
+	--panel-raised: #efe4cd;
+	--line: #d8c8a6;
+	--text: #2f2618;
+	--muted: #6e5f45;
+	--ocean: #cddbd2;
+	--land: #f8f0dc;
+	--map-border: #b9a682;
+	--space: #f6efdf;
+	--accent: #2f6f62;
+	--accent-text: #24584d;
+	--on-accent: #ffffff;
+	--available: #3a7d6e;
+	--available-edge: #24584d;
+	--on-available: #ffffff;
+	--track: #e2d5b8;
+	--glass: rgb(251 246 234 / 0.92);
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-palette='atlas']:not([data-theme='light']) {
+		--bg: #17150f;
+		--panel: #211e16;
+		--panel-raised: #2b271d;
+		--line: #433c2c;
+		--text: #efe6d2;
+		--muted: #b3a688;
+		--ocean: #10130f;
+		--land: #36311f;
+		--map-border: #10130f;
+		--space: #26231a;
+		--accent: #6fbfa9;
+		--accent-text: #9ad6c4;
+		--on-accent: #0b211b;
+		--available: #4fa38d;
+		--available-edge: #9ad6c4;
+		--on-available: #0b211b;
+		--track: #3a3427;
+		--glass: rgb(33 30 22 / 0.9);
+	}
+}
+:root[data-palette='atlas'][data-theme='dark'] {
+	--bg: #17150f;
+	--panel: #211e16;
+	--panel-raised: #2b271d;
+	--line: #433c2c;
+	--text: #efe6d2;
+	--muted: #b3a688;
+	--ocean: #10130f;
+	--land: #36311f;
+	--map-border: #10130f;
+	--space: #26231a;
+	--accent: #6fbfa9;
+	--accent-text: #9ad6c4;
+	--on-accent: #0b211b;
+	--available: #4fa38d;
+	--available-edge: #9ad6c4;
+	--on-available: #0b211b;
+	--track: #3a3427;
+	--glass: rgb(33 30 22 / 0.9);
+}
+
+/* aurora */
+:root[data-palette='aurora'] {
+	--bg: #eef1f8;
+	--panel: #ffffff;
+	--panel-raised: #e9edf8;
+	--line: #d3dcec;
+	--ocean: #dfe3f7;
+	--land: #fbfcff;
+	--map-border: #cfd5ea;
+	--space: #f6f8fd;
+	--accent: #5b3fd9;
+	--accent-text: #4a30b8;
+	--on-accent: #ffffff;
+	--available: #6a4ee8;
+	--available-edge: #4a30b8;
+	--on-available: #ffffff;
+	--track: #dde2f2;
+	--glass: rgb(255 255 255 / 0.92);
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-palette='aurora']:not([data-theme='light']) {
+		--bg: #07121c;
+		--panel: #0d1b29;
+		--panel-raised: #142638;
+		--line: #233d55;
+		--ocean: #050c16;
+		--land: #1b2d40;
+		--map-border: #050c16;
+		--space: #0f2133;
+		--accent: #9d86ff;
+		--accent-text: #c0b2ff;
+		--on-accent: #150a3a;
+		--available: #7c5cff;
+		--available-edge: #b9a8ff;
+		--on-available: #150a3a;
+		--track: #1e3448;
+		--glass: rgb(13 27 41 / 0.9);
+	}
+}
+:root[data-palette='aurora'][data-theme='dark'] {
+	--bg: #07121c;
+	--panel: #0d1b29;
+	--panel-raised: #142638;
+	--line: #233d55;
+	--ocean: #050c16;
+	--land: #1b2d40;
+	--map-border: #050c16;
+	--space: #0f2133;
+	--accent: #9d86ff;
+	--accent-text: #c0b2ff;
+	--on-accent: #150a3a;
+	--available: #7c5cff;
+	--available-edge: #b9a8ff;
+	--on-available: #150a3a;
+	--track: #1e3448;
+	--glass: rgb(13 27 41 / 0.9);
+}

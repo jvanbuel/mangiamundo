@@ -998,6 +998,51 @@
         ],
         "type": "object"
       },
+      "LevelReward": {
+        "description": "One thing a level unlocks.",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "description": "Stable within its kind: clients store a theme's id, and send a card style's id\nwhen sharing.",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LevelRewardKind"
+          },
+          "level": {
+            "description": "The level that unlocks it.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unlocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "description",
+          "level",
+          "unlocked"
+        ],
+        "type": "object"
+      },
+      "LevelRewardKind": {
+        "description": "What a reward is.",
+        "enum": [
+          "title",
+          "theme",
+          "card"
+        ],
+        "type": "string"
+      },
       "LinkCode": {
         "properties": {
           "code": {
@@ -1293,11 +1338,22 @@
             "minimum": 0,
             "type": "integer"
           },
+          "rewards": {
+            "description": "Everything levels unlock, in level order, with what this level has unlocked.",
+            "items": {
+              "$ref": "#/components/schemas/LevelReward"
+            },
+            "type": "array"
+          },
           "streak": {
             "description": "Months in a row with at least one check-in, up to this one. A month without one yet\ndoesn't break it until the month is over.",
             "format": "int32",
             "minimum": 0,
             "type": "integer"
+          },
+          "title": {
+            "description": "The title of the level, from [`rewards`](super::rewards).",
+            "type": "string"
           },
           "visits": {
             "format": "int32",
@@ -1319,7 +1375,9 @@
           "countries",
           "added",
           "streak",
-          "best_streak"
+          "best_streak",
+          "title",
+          "rewards"
         ],
         "type": "object"
       },
@@ -3670,9 +3728,18 @@
             }
           },
           {
-            "description": "The user's IANA time zone (e.g. `Asia/Tokyo`), which decides which day \"today\"\nis for event and celebration dates. UTC when missing or unknown.",
+            "description": "The user's IANA time zone, as for `/api/discover`.",
             "in": "query",
             "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A card style the user's level unlocked: the `id` of a `card` reward in the\nprofile's `rewards`. Missing keeps the page's style, classic at first.",
+            "in": "query",
+            "name": "style",
             "required": false,
             "schema": {
               "type": "string"

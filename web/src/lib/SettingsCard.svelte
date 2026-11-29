@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { version } from '$app/env';
 	import Account from './Account.svelte';
-	import { app, setTheme, type Theme } from './state.svelte';
+	import { app, setPalette, setTheme, shownPalette, type Theme } from './state.svelte';
 
 	const THEMES: { id: Theme; label: string }[] = [
 		{ id: 'system', label: 'Auto' },
 		{ id: 'light', label: 'Light' },
 		{ id: 'dark', label: 'Dark' }
 	];
+
+	/** Map themes come with levels; before progress loads, only the chosen one is known. */
+	const palettes = $derived(app.discover?.profile.rewards.filter((r) => r.kind === 'theme') ?? []);
 </script>
 
 <div class="card settings">
@@ -20,6 +23,16 @@
 			{/each}
 		</div>
 	</div>
+	{#if palettes.length}
+		<div class="setting">
+			<label for="palette">Map theme</label>
+			<select id="palette" value={shownPalette()} onchange={(e) => setPalette(e.currentTarget.value)}>
+				{#each palettes as p (p.id)}
+					<option value={p.id} disabled={!p.unlocked}>{p.name}{p.unlocked ? '' : ` · level ${p.level}`}</option>
+				{/each}
+			</select>
+		</div>
+	{/if}
 	<Account />
 	<p class="build">
 		<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data © OpenStreetMap contributors</a> ·
@@ -61,6 +74,17 @@
 		gap: 12px;
 		margin: 10px 0 14px;
 		font-weight: 700;
+	}
+
+	.setting select {
+		font: inherit;
+		font-size: var(--text-sm);
+		font-weight: 700;
+		color: var(--text);
+		background: var(--panel);
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		padding: 6px 12px;
 	}
 
 	.settings .toggle {

@@ -1,11 +1,12 @@
 //! Gamification: turns "which places exist here and which did the user visit" into
-//! per-country and per-continent progress, badges, XP and a level.
+//! per-country and per-continent progress, badges, XP and a level, and what levels unlock.
 
 use serde::Serialize;
 
 mod badges;
 mod months;
 mod quests;
+mod rewards;
 mod suggestion;
 mod summary;
 mod xp;
@@ -13,6 +14,9 @@ mod xp;
 pub use badges::{Badge, BadgeKind};
 pub use months::{month_start, streaks};
 pub use quests::{monthly_quests, MonthlyQuests, Quest, QuestKind, Tasted};
+pub use rewards::{
+    has as has_reward, is_card, unlocked_between, LevelReward, LevelRewardKind, MAX_REWARD_LEVEL,
+};
 pub use suggestion::{suggest, Candidate};
 pub use summary::{summarize, CountryProgress, GroupProgress, Summary};
 pub use xp::{

@@ -23,6 +23,10 @@ you can eat nearby lights up on a world map; check in at restaurants to taste th
   plus celebrations and limited-time events.
 - **XP**: 10 per check-in, 50 per new country, and 15 more for a check-in made within
   250 m of the place (verified). Level *n* starts at 100·(n−1)² XP.
+- **Level rewards**: every level up to 12 unlocks something: a title to go by
+  (Curious Nibbler … World Palate), a map theme (Night Market, Spice Route, Atlas, Aurora)
+  or a style for your share card (Postcard, Night Market, Gilded, Aurora). All cosmetic;
+  the ladder lives in `backend/src/game/rewards.rs`.
 
 ## Quick start
 

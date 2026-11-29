@@ -35,7 +35,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use additions::{add, AddedPlace};
-use discover::{zone, AreaQuery};
+use discover::zone;
 pub use error::ApiError;
 use error::{provider_error, ErrorBody};
 use extract::{ApiResult, CurrentSession, JsonBody, MaybeSession, MaybeUser, Path, Query, User};

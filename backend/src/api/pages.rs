@@ -8,22 +8,39 @@ use axum::response::{IntoResponse, Response};
 use chrono_tz::Tz;
 
 use super::{host, origin, ApiError, Path};
-use crate::game::{self, Summary};
+use crate::game::{self, LevelRewardKind, Summary};
+use crate::share::CardStyle;
 use crate::{share, store, AppState};
 
-/// A public page's progress: the summary and the area's name.
-async fn public_profile(state: &AppState, slug: &str) -> Result<(Summary, String), ApiError> {
-    let (user, area_id) = share::find_profile(&state.db, slug)
+/// A public page's progress: the summary, the area's name and the card's style.
+async fn public_profile(
+    state: &AppState,
+    slug: &str,
+) -> Result<(Summary, String, CardStyle), ApiError> {
+    let shared = share::find_profile(&state.db, slug)
         .await?
         .ok_or(ApiError::NotFound("page"))?;
-    let area = store::find_area(&state.db, &area_id)
+    let area = store::find_area(&state.db, &shared.area_id)
         .await?
         .ok_or(ApiError::NotFound("page"))?;
-    let rows = store::area_rows(&state.db, &area_id, Some(&user)).await?;
+    let rows = store::area_rows(&state.db, &shared.area_id, Some(&shared.user)).await?;
     // ponytail: the viewer's zone is unknown here; UTC can be a day off for the streak.
     let today = state.today(Tz::UTC);
-    let summary = game::summarize(&rows, store::lifetime(&state.db, &user, today).await?);
-    Ok((summary, area.boundary.info.name))
+    let summary = game::summarize(
+        &rows,
+        store::lifetime(&state.db, &shared.user, today).await?,
+    );
+    // A style the level no longer reaches (check-ins were removed) goes back to classic.
+    let style = if game::has_reward(
+        LevelRewardKind::Card,
+        &shared.card_style,
+        summary.profile.level,
+    ) {
+        CardStyle::from_id(&shared.card_style)
+    } else {
+        CardStyle::Classic
+    };
+    Ok((summary, area.boundary.info.name, style))
 }
 
 fn html(body: String) -> Response {
@@ -41,6 +58,7 @@ pub(super) fn page_or_gone(result: Result<Response, ApiError>) -> Response {
                 "/icon.svg",
                 "/",
                 "<h1>This link is gone</h1>\n<p class=\"muted\">Whoever shared it turned it off or removed the check-in.</p>\n",
+                CardStyle::Classic,
             )),
         )
             .into_response(),
@@ -65,11 +83,12 @@ async fn render_card(
     statuses: HashMap<String, game::Status>,
     headline: String,
     caption: String,
+    style: CardStyle,
 ) -> Result<Vec<u8>, ApiError> {
     tokio::task::spawn_blocking(move || {
         let statuses: HashMap<&str, game::Status> =
             statuses.iter().map(|(c, s)| (c.as_str(), *s)).collect();
-        share::card_png(&statuses, &headline, &caption)
+        share::card_png(&statuses, &headline, &caption, style)
     })
     .await
     .map_err(|e| ApiError::Internal(e.into()))?
@@ -81,7 +100,7 @@ pub(super) async fn profile_page(
     headers: header::HeaderMap,
     Path(slug): Path<String>,
 ) -> Result<Response, ApiError> {
-    let (summary, area) = public_profile(&state, &slug).await?;
+    let (summary, area, style) = public_profile(&state, &slug).await?;
     let url = format!("{}/p/{slug}", origin(&headers));
     Ok(html(share::page(
         &share::profile_headline(&summary),
@@ -89,6 +108,7 @@ pub(super) async fn profile_page(
         &format!("{url}/card.png"),
         &url,
         &share::profile_body(&summary, &area),
+        style,
     )))
 }
 
@@ -97,21 +117,23 @@ pub(super) async fn profile_card(
     headers: header::HeaderMap,
     Path(slug): Path<String>,
 ) -> Result<Response, ApiError> {
-    let (summary, area) = public_profile(&state, &slug).await?;
+    let (summary, area, style) = public_profile(&state, &slug).await?;
     let statuses = summary
         .countries
         .iter()
         .map(|c| (c.code.clone(), c.status))
         .collect();
     let caption = format!(
-        "{area} · Level {} · {}",
+        "{area} · Level {} {} · {}",
         summary.profile.level,
+        summary.profile.title,
         host(&headers)
     );
     Ok(png(render_card(
         statuses,
         share::profile_headline(&summary),
         caption,
+        style,
     )
     .await?))
 }
@@ -132,6 +154,7 @@ pub(super) async fn visit_page(
         &format!("{url}/card.png"),
         &url,
         &share::visit_body(&visit),
+        CardStyle::Classic,
     )))
 }
 
@@ -154,6 +177,7 @@ pub(super) async fn visit_card(
         statuses,
         share::visit_headline(&visit),
         caption,
+        CardStyle::Classic,
     )
     .await?))
 }

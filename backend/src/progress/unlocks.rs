@@ -5,7 +5,7 @@ use utoipa::ToSchema;
 
 use super::Progress;
 use crate::catalog;
-use crate::game::{BadgeKind, Status};
+use crate::game::{self, BadgeKind, LevelReward, LevelRewardKind, Status};
 
 /// What a check-in unlocked, announced to the player.
 #[derive(Debug, Serialize, PartialEq, ToSchema)]
@@ -108,15 +108,61 @@ pub fn unlocked(before: &Progress, after: &Progress, area: &str) -> Vec<Unlocked
         }
     }
     let profile = &after.summary.profile;
-    if profile.level > before.summary.profile.level {
+    let was = before.summary.profile.level;
+    if profile.level > was {
         out.push(Unlocked {
             level: Some(profile.level),
             ..Unlocked::new(
                 UnlockedKind::Level,
-                format!("Level {}", profile.level),
-                format!("{} XP so far.", profile.xp),
+                format!("Level {}: {}", profile.level, profile.title),
+                level_text(&game::unlocked_between(was, profile.level), profile.xp),
             )
         });
     }
     out
+}
+
+/// What a new level brought: its title, a map theme, a card style. Just the XP when it
+/// brought nothing new, past the last level with rewards.
+fn level_text(rewards: &[LevelReward], xp: u32) -> String {
+    let unlocked: Vec<String> = rewards
+        .iter()
+        .filter_map(|r| match r.kind {
+            LevelRewardKind::Title => None,
+            LevelRewardKind::Theme => Some(format!("the {} map theme", r.name)),
+            LevelRewardKind::Card => Some(format!("the {} share card", r.name)),
+        })
+        .collect();
+    match unlocked.as_slice() {
+        [] if rewards.is_empty() => format!("{xp} XP so far."),
+        [] => "A new title to go by.".to_string(),
+        [one] => format!("Unlocked {one}."),
+        [first @ .., last] => format!("Unlocked {} and {last}.", first.join(", ")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::level_text;
+    use crate::game::unlocked_between;
+
+    #[test]
+    fn a_new_level_says_what_it_unlocked() {
+        assert_eq!(
+            level_text(&unlocked_between(1, 2), 120),
+            "Unlocked the Night Market map theme."
+        );
+        assert_eq!(
+            level_text(&unlocked_between(2, 5), 1700),
+            "Unlocked the Postcard share card, the Spice Route map theme and the Night Market share card."
+        );
+        assert_eq!(
+            level_text(&unlocked_between(6, 7), 3600),
+            "A new title to go by."
+        );
+        assert_eq!(
+            level_text(&unlocked_between(20, 21), 40_000),
+            "40000 XP so far."
+        );
+    }
 }

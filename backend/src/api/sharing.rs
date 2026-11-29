@@ -3,10 +3,11 @@
 use axum::extract::State;
 use axum::http::{header, StatusCode};
 use axum::Json;
-use serde::Serialize;
-use utoipa::ToSchema;
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 
-use super::{zone, ApiError, ApiResult, AreaQuery, ErrorBody, Path, Query, User};
+use super::{zone, ApiError, ApiResult, ErrorBody, Path, Query, User};
+use crate::game::LevelRewardKind;
 use crate::{areas, game, share, store, AppState};
 
 /// A public link and what to say alongside it.
@@ -44,23 +45,53 @@ pub(super) fn host(headers: &header::HeaderMap) -> String {
         .to_string()
 }
 
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(super) struct ShareQuery {
+    /// An area id from `/api/areas` or `/api/areas/locate`.
+    area: String,
+    /// The user's IANA time zone, as for `/api/discover`.
+    tz: Option<String>,
+    /// A card style the user's level unlocked: the `id` of a `card` reward in the
+    /// profile's `rewards`. Missing keeps the page's style, classic at first.
+    style: Option<String>,
+}
+
 /// Shares the user's progress in an area: makes their public page (the first time) or
 /// moves it to this area, and returns its link. `DELETE` turns the page off.
 #[utoipa::path(
-    post, path = "/api/share", tag = "share", params(AreaQuery), security(("token" = [])),
+    post, path = "/api/share", tag = "share", params(ShareQuery), security(("token" = [])),
     responses((status = 200, body = ShareLink), (status = "default", description = "An error", body = ErrorBody)),
 )]
 pub(super) async fn share_profile(
     State(state): State<AppState>,
     User(user): User,
     headers: header::HeaderMap,
-    Query(query): Query<AreaQuery>,
+    Query(query): Query<ShareQuery>,
 ) -> ApiResult<ShareLink> {
     let area = areas::resolve(&state, &query.area).await?;
-    let slug = share::publish_profile(&state.db, &user, area.id(), state.now()).await?;
     let rows = store::area_rows(&state.db, area.id(), Some(&user)).await?;
     let today = state.today(zone(query.tz.as_deref()));
     let summary = game::summarize(&rows, store::lifetime(&state.db, &user, today).await?);
+    if let Some(style) = query.style.as_deref() {
+        let level = summary.profile.level;
+        if !game::is_card(style) {
+            return Err(ApiError::BadRequest(format!("no card style {style}")));
+        }
+        if !game::has_reward(LevelRewardKind::Card, style, level) {
+            return Err(ApiError::BadRequest(format!(
+                "the {style} card style isn't unlocked at level {level}"
+            )));
+        }
+    }
+    let slug = share::publish_profile(
+        &state.db,
+        &user,
+        area.id(),
+        query.style.as_deref(),
+        state.now(),
+    )
+    .await?;
     let url = format!("{}/p/{slug}", origin(&headers));
     Ok(Json(ShareLink {
         image_url: format!("{url}/card.png"),
