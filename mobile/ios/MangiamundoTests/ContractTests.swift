@@ -37,7 +37,7 @@ final class ContractTests: XCTestCase {
         XCTAssertEqual(visit.unlocked[2].level, 2)
         let catalog = try decode(Catalog.self, "countries")
         XCTAssertEqual(visit.unlocked[0].announcement(catalog: catalog), "🇦🇿 Azerbaijan: gold. 2 more for diamond.")
-        XCTAssertEqual(visit.unlocked[2].announcement(catalog: catalog), "Level 2. 175 XP so far.")
+        XCTAssertEqual(visit.unlocked[2].announcement(catalog: catalog), "Level 2: Snack Scout. Unlocked the Night Market map theme.")
         let removed = try decode(VisitRemoved.self, "visit-removed")
         XCTAssertTrue(removed.visits.isEmpty)
         XCTAssertEqual(removed.progress?.placesVisited, 1)

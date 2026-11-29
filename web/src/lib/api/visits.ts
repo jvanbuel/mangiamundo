@@ -12,7 +12,8 @@ export const removeVisit = (visitId: number, areaId: string) =>
 	write<VisitRemoved>('DELETE', `/api/visits/${visitId}?${area(areaId)}&${tz()}`);
 
 /** Makes (or moves to this area) the public page of the user's progress. */
-export const shareProgress = (areaId: string) => write<ShareLink>('POST', `/api/share?${area(areaId)}`);
+export const shareProgress = (areaId: string, style: string) =>
+	write<ShareLink>('POST', `/api/share?${area(areaId)}&style=${encodeURIComponent(style)}`);
 
 /** Turns the public page off. */
 export const unshareProgress = () => writeMine('DELETE', '/api/share');

@@ -15,7 +15,7 @@
 	import Toasts from '#lib/Toasts.svelte';
 	import UnknownFood from '#lib/UnknownFood.svelte';
 	import Welcome from '#lib/Welcome.svelte';
-	import { app, country, init, refresh, select, toast } from '#lib/state.svelte.ts';
+	import { app, applyPalette, country, init, refresh, select, shownPalette, toast } from '#lib/state.svelte.ts';
 	let pickerOpen = $state(false);
 	let settingsOpen = $state(false);
 	let adding = $state(false);
@@ -27,6 +27,10 @@
 	const place = $derived(app.location?.area.name ?? null);
 
 	let systemDark = $state(false);
+
+	// The map theme goes on the page before the map reads its colours (in a later effect).
+	const palette = $derived(shownPalette());
+	$effect.pre(() => applyPalette(palette));
 
 	onMount(() => {
 		init();
@@ -52,7 +56,7 @@
 <Toasts />
 
 <main>
-	<MapStage {systemDark} onselect={pick} />
+	<MapStage {systemDark} {palette} onselect={pick} />
 
 	<aside>
 		<PanelHeader {place} bind:pickerOpen bind:settingsOpen />

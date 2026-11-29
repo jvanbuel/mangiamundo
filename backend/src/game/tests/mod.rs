@@ -4,6 +4,7 @@ use super::*;
 
 mod months;
 mod quests;
+mod rewards;
 mod suggestion;
 mod summary;
 mod xp;

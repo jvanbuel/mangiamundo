@@ -2,12 +2,23 @@
 
 use std::fmt::Write as _;
 
-use super::{escape, pretty_date, profile_headline, visit_headline, SharedVisit};
+use super::{escape, pretty_date, profile_headline, visit_headline, CardStyle, SharedVisit};
 use crate::game::Summary;
 
-/// A small standalone page with link-preview tags, outside the web app.
-pub fn page(title: &str, description: &str, image: &str, url: &str, body: &str) -> String {
+/// A small standalone page with link-preview tags, outside the web app, in the colours of
+/// its card's `style`.
+pub fn page(
+    title: &str,
+    description: &str,
+    image: &str,
+    url: &str,
+    body: &str,
+    style: CardStyle,
+) -> String {
     let (title, description) = (escape(title), escape(description));
+    let (background, text, muted) = style.page_colors();
+    // Rows sit on the page's text colour, faintly, so they read on light and dark pages.
+    let row = format!("color-mix(in srgb, {text} 7%, {background})");
     format!(
         r#"<!doctype html>
 <html lang="en">
@@ -27,13 +38,13 @@ pub fn page(title: &str, description: &str, image: &str, url: &str, body: &str) 
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg">
 <style>
-  body {{ margin: 0; background: #f2f5f8; color: #14263a; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }}
+  body {{ margin: 0; background: {background}; color: {text}; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }}
   main {{ max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }}
   img {{ width: 100%; height: auto; border-radius: 14px; display: block; }}
   h1 {{ font-size: 26px; margin: 20px 0 4px; }}
-  .muted {{ color: #5a6a7d; }}
+  .muted {{ color: {muted}; }}
   ul {{ list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 6px; }}
-  li {{ background: #fff; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; }}
+  li {{ background: {row}; border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; }}
   h2 {{ font-size: 18px; margin: 24px 0 0; }}
   a.start {{ display: inline-block; margin-top: 24px; background: #2873c2; color: #fff; font-weight: 800; padding: 10px 18px; border-radius: 12px; text-decoration: none; box-shadow: 0 3px 0 #1d5a9e; }}
 </style>
@@ -52,10 +63,11 @@ pub fn page(title: &str, description: &str, image: &str, url: &str, body: &str) 
 /// or dates.
 pub fn profile_body(summary: &Summary, area: &str) -> String {
     let mut body = format!(
-        "<h1>{}</h1>\n<p class=\"muted\">{} · Level {} · {} places visited</p>\n<ul>\n",
+        "<h1>{}</h1>\n<p class=\"muted\">{} · Level {} {} · {} places visited</p>\n<ul>\n",
         escape(&profile_headline(summary)),
         escape(area),
         summary.profile.level,
+        escape(&summary.profile.title),
         summary.places_visited,
     );
     for continent in summary.continents.iter().filter(|c| c.available > 0) {

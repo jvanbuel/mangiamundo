@@ -10,7 +10,7 @@ use crate::game::Summary;
 mod card;
 mod pages;
 
-pub use card::card_png;
+pub use card::{card_png, CardStyle};
 pub use pages::{page, profile_body, visit_body};
 
 /// 10 symbols, 50 bits: unguessable for a read-only page.
@@ -21,21 +21,27 @@ fn new_slug() -> String {
 }
 
 /// Turns the user's public page on, or moves it to `area_id`, and returns its slug.
+/// `style` changes the card's style; `None` keeps the one it had, classic at first.
 pub async fn publish_profile(
     db: &SqlitePool,
     user: &str,
     area_id: &str,
+    style: Option<&str>,
     now: i64,
 ) -> sqlx::Result<String> {
     sqlx::query_scalar(
-        "INSERT INTO public_profiles (user_id, slug, area_id, created_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT (user_id) DO UPDATE SET area_id = excluded.area_id
+        "INSERT INTO public_profiles (user_id, slug, area_id, created_at, card_style)
+         VALUES (?, ?, ?, ?, COALESCE(?, 'classic'))
+         ON CONFLICT (user_id) DO UPDATE SET area_id = excluded.area_id,
+             card_style = COALESCE(?, card_style)
          RETURNING slug",
     )
     .bind(user)
     .bind(new_slug())
     .bind(area_id)
     .bind(now)
+    .bind(style)
+    .bind(style)
     .fetch_one(db)
     .await
 }
@@ -56,13 +62,25 @@ pub async fn profile_slug(db: &SqlitePool, user: &str) -> sqlx::Result<Option<St
         .await
 }
 
-/// The user and area behind a public page.
-pub async fn find_profile(db: &SqlitePool, slug: &str) -> sqlx::Result<Option<(String, String)>> {
-    let row = sqlx::query("SELECT user_id, area_id FROM public_profiles WHERE slug = ?")
-        .bind(slug)
-        .fetch_optional(db)
-        .await?;
-    Ok(row.map(|r| (r.get("user_id"), r.get("area_id"))))
+/// What is behind a public page.
+pub struct PublicProfile {
+    pub user: String,
+    pub area_id: String,
+    /// A card style id, see `game::rewards`.
+    pub card_style: String,
+}
+
+pub async fn find_profile(db: &SqlitePool, slug: &str) -> sqlx::Result<Option<PublicProfile>> {
+    let row =
+        sqlx::query("SELECT user_id, area_id, card_style FROM public_profiles WHERE slug = ?")
+            .bind(slug)
+            .fetch_optional(db)
+            .await?;
+    Ok(row.map(|r| PublicProfile {
+        user: r.get("user_id"),
+        area_id: r.get("area_id"),
+        card_style: r.get("card_style"),
+    }))
 }
 
 /// Shares one of the user's check-ins and returns its slug, the same one each time.
@@ -152,8 +170,12 @@ pub fn profile_headline(summary: &Summary) -> String {
 
 pub fn profile_text(summary: &Summary, area: &str) -> String {
     format!(
-        "I've tasted food from {} of the {} countries I can eat in {}. Level {} on Mangiamundo.",
-        summary.world.discovered, summary.world.available, area, summary.profile.level
+        "I've tasted food from {} of the {} countries I can eat in {}. Level {} {} on Mangiamundo.",
+        summary.world.discovered,
+        summary.world.available,
+        area,
+        summary.profile.level,
+        summary.profile.title
     )
 }
 

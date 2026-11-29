@@ -3,9 +3,11 @@
 	import Dices from '@lucide/svelte/icons/dices';
 	import { app, setProjection, spin } from './state.svelte';
 
-	let { systemDark, onselect }: {
+	let { systemDark, palette, onselect }: {
 		/** Whether the system is in dark mode, so the map repaints when it changes. */
 		systemDark: boolean;
+		/** The map theme shown, for the same reason. */
+		palette: string;
 		onselect: (code: string, name: string, available: boolean) => void;
 	} = $props();
 </script>
@@ -18,7 +20,7 @@
 			selected={app.selected}
 			location={app.location}
 			projection={app.projection}
-			theme={`${app.theme}-${systemDark}`}
+			theme={`${app.theme}-${systemDark}-${palette}`}
 			spinning={app.spinning}
 			{onselect}
 		/>

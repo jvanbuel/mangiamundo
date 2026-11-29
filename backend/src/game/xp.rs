@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use super::rewards::{rewards, title, LevelReward};
 use super::Lifetime;
 
 #[derive(Debug, Serialize, PartialEq, utoipa::ToSchema)]
@@ -19,6 +20,10 @@ pub struct Profile {
     /// doesn't break it until the month is over.
     pub streak: u32,
     pub best_streak: u32,
+    /// The title of the level, from [`rewards`](super::rewards).
+    pub title: String,
+    /// Everything levels unlock, in level order, with what this level has unlocked.
+    pub rewards: Vec<LevelReward>,
 }
 
 pub const XP_PER_VISIT: u32 = 10;
@@ -57,5 +62,7 @@ pub fn profile(lifetime: Lifetime) -> Profile {
         added: lifetime.added,
         streak: lifetime.streak,
         best_streak: lifetime.best_streak,
+        title: title(level).to_string(),
+        rewards: rewards(level),
     }
 }

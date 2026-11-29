@@ -9,6 +9,10 @@
 			try {
 				const theme = JSON.parse(localStorage.getItem('mangiamundo.theme'));
 				if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+				// A map theme levels unlocked; the app turns it off again if it isn't (any more).
+				const palette = JSON.parse(localStorage.getItem('mangiamundo.palette'));
+				if (typeof palette === 'string' && /^[a-z-]+$/.test(palette) && palette !== 'classic')
+					document.documentElement.dataset.palette = palette;
 			} catch {}
 		</script>
 		<title>Mangiamundo · Eat the world, start with your city</title>
