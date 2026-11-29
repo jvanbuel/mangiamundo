@@ -79,23 +79,32 @@ describe('here', () => {
 	});
 });
 
-describe('areaAt', () => {
-	const city = area({ id: 'city', kind: 'city' });
-	const code = area({ id: 'code', kind: 'postal_code' });
-	const country = area({ id: 'country', kind: 'country' });
-	const located = { city, postal_code: code, country };
+describe('widen', () => {
+	const leuven = area({ id: 'leuven', name: 'Leuven', kind: 'city', country: 'BE' });
+	const belgium = area({ id: 'country-be', name: 'Belgium', kind: 'country', country: 'BE' });
+	const world = area({ id: 'world', name: 'World', kind: 'world', country: null });
 
-	it('offers the country first, then the city and the postal code', () => {
-		expect(where.optionsOf(located).map((a) => a.id)).toEqual(['country', 'city', 'code']);
-		expect(where.optionsOf({ ...located, country: null }).map((a) => a.id)).toEqual(['city', 'code']);
+	beforeEach(async () => {
+		await where.setLocation(location({ area: leuven }));
+		app.discover = { area: { ...leuven, fetched_at: 0, wider: [belgium, world] } } as typeof app.discover;
 	});
 
-	it('is the city, unless a narrower or wider area was picked here', () => {
-		expect(where.areaAt(located, null)).toBe(city);
-		expect(where.areaAt(located, location({ source: 'gps', area: country }))).toBe(country);
-		expect(where.areaAt(located, location({ source: 'gps', area: code }))).toBe(code);
-		expect(where.areaAt(located, location({ source: 'search', area: country }))).toBe(city);
-		expect(where.areaAt({ ...located, country: null }, location({ source: 'gps', area: country }))).toBe(city);
-		expect(where.areaAt({ ...located, city: null }, null)).toBe(code);
+	it('offers here, its country and the world', () => {
+		expect(where.scopes().map((a) => a.id)).toEqual(['leuven', 'country-be', 'world']);
+	});
+
+	it('plays the country and the world, keeping here to come back to', async () => {
+		await where.widen(belgium);
+		expect(app.location?.area.id).toBe('country-be');
+		expect(app.location?.home?.id).toBe('leuven');
+		// What lies around here is kept while the country's own discover loads.
+		expect(where.scopes().map((a) => a.id)).toEqual(['leuven', 'country-be', 'world']);
+		await where.widen(world);
+		expect(app.location?.home?.id).toBe('leuven');
+		await where.widen(leuven);
+		expect(app.location?.area.id).toBe('leuven');
+		expect(app.location?.home).toBeUndefined();
+		// A country or the world is never a recent area.
+		expect(ids()).toEqual(['leuven']);
 	});
 });

@@ -94,7 +94,7 @@ fun LocationPicker(vm: AppViewModel, onUseGps: () -> Unit, onDone: () -> Unit) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 location.options.forEachIndexed { index, option ->
                     SegmentedButton(
-                        selected = location.area.id == option.id,
+                        selected = location.here.id == option.id,
                         onClick = {
                             vm.switchArea(option)
                             onDone()
@@ -103,7 +103,7 @@ fun LocationPicker(vm: AppViewModel, onUseGps: () -> Unit, onDone: () -> Unit) {
                         icon = {},
                     ) {
                         Text(
-                            if (option.kind == AreaKind.POSTAL_CODE) "Only ${option.name}" else "All of ${option.name}",
+                            if (option.kind == AreaKind.CITY) "All of ${option.name}" else "Only ${option.name}",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -178,6 +178,7 @@ private fun AreaRow(area: Area, modifier: Modifier, onClick: () -> Unit) {
             AreaKind.CITY -> "City"
             AreaKind.POSTAL_CODE -> "Postal code"
             AreaKind.COUNTRY -> "Country"
+            AreaKind.WORLD -> "World"
         }
         Text(listOfNotNull(kind, area.detail).joinToString(" · "), color = colors.muted, fontSize = 12.sp)
     }

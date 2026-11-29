@@ -14,7 +14,7 @@ struct LocationPicker: View {
             // The city and postal code found at the GPS position.
             if let location = model.location, location.options.count > 1 {
                 Picker("Area around you", selection: Binding(
-                    get: { location.area.id },
+                    get: { location.here.id },
                     set: { id in
                         if let option = location.options.first(where: { $0.id == id }) {
                             model.switchArea(option)
@@ -23,7 +23,7 @@ struct LocationPicker: View {
                     }
                 )) {
                     ForEach(location.options) { option in
-                        Text(option.kind == .postalCode ? "Only \(option.name)" : "All of \(option.name)").tag(option.id)
+                        Text(option.kind == .city ? "All of \(option.name)" : "Only \(option.name)").tag(option.id)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -144,6 +144,7 @@ private extension AreaKind {
         case .city: return "City"
         case .postalCode: return "Postal code"
         case .country: return "Country"
+        case .world: return "World"
         }
     }
 }

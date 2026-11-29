@@ -116,7 +116,6 @@ impl CachedDirectory {
         Ok(Located {
             city: smallest(&around, AreaKind::City),
             postal_code: smallest(&around, AreaKind::PostalCode),
-            country: None,
         })
     }
 }

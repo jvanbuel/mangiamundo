@@ -27,6 +27,7 @@ async fn visits_between_counts_distinct_places_inside_the_window() {
         name: "Test".into(),
         kind: AreaKind::City,
         detail: None,
+        country: None,
         lat: 50.0,
         lng: 4.0,
     };

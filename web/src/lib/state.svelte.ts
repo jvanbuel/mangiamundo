@@ -13,7 +13,7 @@ import { loadAccount, signedOut } from './state/account';
 export { app, country, toast, type Theme, type Toast, type ToastIcon } from './state/app.svelte';
 export { setProjection, setTheme } from './state/preferences';
 export { toggleReminders } from './state/reminders';
-export { chooseArea, forgetRecent, locate, setLocation, startingPoint, switchArea } from './state/location';
+export { chooseArea, forgetRecent, homeOf, locate, scopes, setLocation, startingPoint, switchArea, widen } from './state/location';
 export { closePlace, openPlace } from './state/details';
 export { SPIN_MS, notTodaySpin, spin } from './state/spin';
 export { refresh, select } from './state/discover';

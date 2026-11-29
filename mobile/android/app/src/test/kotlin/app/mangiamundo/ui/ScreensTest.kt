@@ -14,6 +14,7 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import app.mangiamundo.SavedLocation
 import app.mangiamundo.core.Area
+import app.mangiamundo.core.AreaKind
 import app.mangiamundo.core.Badge
 import app.mangiamundo.core.BadgeKind
 import app.mangiamundo.core.Camera
@@ -109,7 +110,9 @@ class ScreensTest {
                 Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
             }
             Column(Modifier.weight(0.58f).padding(16.dp)) {
-                Header(leuven, onChange = {}, onSettings = {})
+                val belgium = Area("country-be", "Belgium", AreaKind.COUNTRY, country = "BE", lat = 50.8, lng = 4.0)
+                val world = Area("world", "World", AreaKind.WORLD, lat = 0.0, lng = 0.0)
+                Header(leuven, listOf(leuven.area, belgium, world), onChange = {}, onScope = {}, onSettings = {})
                 Passport(discover)
                 ContinentHeader(discover.continents[2])
                 for (code in listOf("FR", "GR", "IT")) {

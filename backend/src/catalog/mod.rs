@@ -57,6 +57,14 @@ pub fn country(code: &str) -> Option<&'static Country> {
         .copied()
 }
 
+/// The code of a country by its English name, as the area directory writes it.
+pub fn code_for_name(name: &str) -> Option<&'static str> {
+    countries()
+        .iter()
+        .find(|c| c.name.eq_ignore_ascii_case(name))
+        .map(|c| c.code.as_str())
+}
+
 /// The canonical OpenStreetMap `cuisine` value for a country, like `sri_lankan`.
 pub fn cuisine_tag(country: &str) -> Option<&'static str> {
     Some(CUISINES.iter().find(|c| c.country == country)?.osm[0])

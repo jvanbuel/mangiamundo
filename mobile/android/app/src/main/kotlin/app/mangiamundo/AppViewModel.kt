@@ -127,6 +127,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun switchArea(area: Area) = locations.switchArea(area)
     /** Takes an area off the recent list. */
     fun forgetRecent(id: String) = locations.forgetRecent(id)
+    /** Here, its country and the world, to play on. */
+    val scopes: List<Area> get() = locations.scopes()
+    /** Widens the game to a country or the world, or brings it back here. */
+    fun widen(area: Area) = locations.widen(area)
 
     /** Where the user is, when known recently: distances are measured from it. */
     internal fun userPosition(): Pair<Double, Double>? {

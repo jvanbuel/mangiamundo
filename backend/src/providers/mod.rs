@@ -49,11 +49,6 @@ pub trait PlacesProvider: Send + Sync {
     async fn local(&self, _area: &Boundary) -> anyhow::Result<Option<Vec<FoundPlace>>> {
         Ok(None)
     }
-    /// The countries this provider serves as a whole, from a copy it keeps: areas far
-    /// larger than a city that it answers without a slow remote query.
-    fn countries(&self) -> &'static [WholeCountry] {
-        &[]
-    }
     /// One place read again from the source, by its id.
     async fn place(&self, _id: &str) -> anyhow::Result<Lookup> {
         anyhow::bail!("{} places can't be read one at a time", self.name())
@@ -83,43 +78,14 @@ pub enum AreaKind {
     /// A city, town or municipality: every postal code in it.
     City,
     PostalCode,
-    /// A whole country, where the places provider serves one ([`PlacesProvider::countries`]).
+    /// A whole country, e.g. `country-be`: every place in it.
     Country,
+    /// Every place the server knows, near or far.
+    World,
 }
 
-/// A country a places provider serves as a whole.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct WholeCountry {
-    /// Its area id in the directory, e.g. `osm-relation-52411`.
-    pub id: &'static str,
-    /// In English, as the directory names it in an area's `detail`: "Belgium".
-    pub name: &'static str,
-    pub lat: f64,
-    pub lng: f64,
-}
-
-impl WholeCountry {
-    pub fn info(&self) -> AreaInfo {
-        AreaInfo {
-            id: self.id.into(),
-            name: self.name.into(),
-            kind: AreaKind::Country,
-            detail: None,
-            lat: self.lat,
-            lng: self.lng,
-        }
-    }
-
-    /// Whether an area lies in this country, going by its `detail` ("Vlaams-Brabant, Belgium").
-    pub fn holds(&self, area: &AreaInfo) -> bool {
-        area.detail
-            .as_deref()
-            .and_then(|d| d.rsplit(',').next())
-            .is_some_and(|c| c.trim() == self.name)
-    }
-}
-
-/// A place people pick as their location: a city, a postal code or a whole country.
+/// Where the game is played: a city or a postal code people pick as their location, or
+/// the country or the world around it.
 #[derive(Debug, Clone, Serialize, PartialEq, utoipa::ToSchema)]
 pub struct AreaInfo {
     /// Opaque and URL-safe, prefixed with the directory name, e.g. `osm-relation-196311`.
@@ -130,6 +96,10 @@ pub struct AreaInfo {
     /// Where it is, to tell same-named areas apart: "Vlaams-Brabant, Belgium".
     #[schema(required = true)]
     pub detail: Option<String>,
+    /// The country it lies in (ISO 3166-1 alpha-2, e.g. `BE`); `null` for the world and
+    /// where the directory doesn't say.
+    #[schema(required = true)]
+    pub country: Option<String>,
     /// A central point, for the map.
     pub lat: f64,
     pub lng: f64,
@@ -149,9 +119,6 @@ pub struct Located {
     pub city: Option<AreaInfo>,
     #[schema(required = true)]
     pub postal_code: Option<AreaInfo>,
-    /// The whole country, where it can be played as one area (Belgium, so far).
-    #[schema(required = true)]
-    pub country: Option<AreaInfo>,
 }
 
 /// Why a directory did not ask its remote server. An error of this kind is the client's to
@@ -173,6 +140,7 @@ pub trait AreaDirectory: Send + Sync {
     /// The city and postal code a point lies in.
     async fn locate(&self, lat: f64, lng: f64) -> anyhow::Result<Located>;
     /// An area's outline, or `None` when the id is not a city, postal code or country.
+    /// A country's id is `country-` and its code in lower case, e.g. `country-be`.
     async fn boundary(&self, id: &str) -> anyhow::Result<Option<Boundary>>;
     /// Quick suggestions while someone types, nearest first when `near` is known.
     async fn suggest(

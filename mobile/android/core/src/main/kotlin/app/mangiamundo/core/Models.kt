@@ -33,6 +33,8 @@ data class Area(
     val kind: AreaKind = AreaKind.CITY,
     /** Where it is, to tell same-named areas apart: "Flemish Brabant, Belgium". */
     val detail: String? = null,
+    /** The country it lies in, e.g. "BE"; null for the world. */
+    val country: String? = null,
     val lat: Double,
     val lng: Double,
 )
@@ -47,8 +49,25 @@ enum class AreaKind {
     @SerialName("city") CITY,
     @SerialName("postal_code") POSTAL_CODE,
 
-    /** A whole country, where the server serves one as a single area (Belgium, so far). */
+    /** A whole country, e.g. `country-be`. */
     @SerialName("country") COUNTRY,
+
+    /** Every place the server knows, near or far. */
+    @SerialName("world") WORLD,
+}
+
+/** What `/api/discover` says about its area: here, the areas to widen the game to. */
+@Serializable
+data class DiscoverArea(val id: String, val wider: List<Area> = emptyList())
+
+/**
+ * What the game can be played on, narrowest first: [home] (the city or postal code), its
+ * country and the world. [stored] is what was kept when the game was widened; before that,
+ * [discover] says, once it is about [home]. Empty until something says.
+ */
+fun scopesOf(home: Area, stored: List<Area>?, discover: Discover?): List<Area> {
+    val wider = stored ?: discover?.area?.takeIf { it.id == home.id }?.wider.orEmpty()
+    return if (wider.isEmpty()) emptyList() else listOf(home) + wider
 }
 
 /** The areas a point lies in. */
@@ -56,17 +75,8 @@ enum class AreaKind {
 data class Located(
     val city: Area? = null,
     @SerialName("postal_code") val postalCode: Area? = null,
-    val country: Area? = null,
 ) {
-    /** The areas to switch between, widest first. */
-    val options: List<Area> get() = listOfNotNull(country, city, postalCode)
-
-    /** The area to show: the one of the `kept` kind when there is one, else the city. */
-    fun pick(kept: AreaKind?): Area? = when (kept) {
-        AreaKind.COUNTRY -> country
-        AreaKind.POSTAL_CODE -> postalCode
-        AreaKind.CITY, null -> null
-    } ?: city ?: postalCode
+    val options: List<Area> get() = listOfNotNull(city, postalCode)
 }
 
 @Serializable

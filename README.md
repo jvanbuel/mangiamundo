@@ -15,7 +15,7 @@ you can eat nearby lights up on a world map; check in at restaurants to taste th
 
 ## How the game works
 
-- Pick a city or postal code, or all of Belgium. Countries with a restaurant there light up.
+- Pick a city or postal code. Countries with a restaurant there light up. Widen it to your whole country, or to the world.
 - **Gold**: you checked in at a place of that country.
 - **Platinum**: you visited 5 of its places in your area.
 - **Diamond**: you visited 10 of its places, or all of them when it has fewer.
@@ -68,7 +68,7 @@ prek install
 
 ## More docs
 
-- [Areas and places](docs/areas-and-places.md): cities, postal codes, whole countries, OpenStreetMap, caching
+- [Areas and places](docs/areas-and-places.md): cities, postal codes, your country and the world, OpenStreetMap, caching
 - [Celebrations and events](docs/celebrations-and-events.md): data files, time zones, reminders
 - [API](docs/api.md): wire conventions, error codes, sessions and accounts
 - [Deploy](docs/deploy.md): single binary and Fly

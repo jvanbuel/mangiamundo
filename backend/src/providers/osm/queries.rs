@@ -1,5 +1,6 @@
 //! Overpass queries.
 
+use crate::catalog::CUISINES;
 use crate::geo::Bbox;
 
 /// The kinds of place that count, as an Overpass tag filter.
@@ -34,6 +35,26 @@ pub(super) fn import_query(b: Bbox, timeout_secs: u64) -> String {
     format!(
         "[out:json][timeout:{timeout_secs}];\
          (nwr{AMENITIES}[\"cuisine\"][\"name\"]{b};nwr{MEALS}[!\"cuisine\"][\"name\"]{b};);\
+         out center tags;"
+    )
+}
+
+/// Restaurants in a whole country (by its ISO code) whose `cuisine` names a national
+/// cuisine. Only those: a country has far more pizza, burger and coffee places than the
+/// game counts, and the answer has to fit the server's memory.
+pub(super) fn country_query(code: &str, timeout_secs: u64) -> String {
+    // A value is one cuisine or a list ("thai;vietnamese"), mapped with spaces or underscores.
+    let tags = CUISINES
+        .iter()
+        .flat_map(|c| c.osm)
+        .map(|t| t.replace('_', "[_ ]"))
+        .collect::<Vec<_>>()
+        .join("|");
+    let code = code.to_uppercase();
+    format!(
+        "[out:json][timeout:{timeout_secs}][maxsize:536870912];\
+         area[\"ISO3166-1\"=\"{code}\"][\"admin_level\"=\"2\"]->.country;\
+         nwr{AMENITIES}[\"cuisine\"~\"(^|[;,] *)({tags}) *([;,]|$)\",i][\"name\"](area.country);\
          out center tags;"
     )
 }

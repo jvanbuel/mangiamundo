@@ -21,7 +21,14 @@ data class SavedLocation(
     val lng: Double,
     val fromGps: Boolean,
     val options: List<Area> = emptyList(),
-)
+    /** While the game is widened to a country or the world ([area]), the city or postal code it was widened from. */
+    val home: Area? = null,
+    /** While widened, the areas it can be widened to. */
+    val wider: List<Area>? = null,
+) {
+    /** The city or postal code, also while the game is widened. */
+    val here: Area get() = home ?: area
+}
 
 private val json = Json { ignoreUnknownKeys = true }
 private val notTodaySerializer = MapSerializer(String.serializer(), Long.serializer())

@@ -53,6 +53,10 @@ export interface Location {
 	source: 'gps' | 'search';
 	/** The city and postal code found at the GPS position, to switch between. */
 	options: Area[];
+	/** While the game is widened to a country or the world (`area`), the city or postal
+	 * code it was widened from, and the areas it could be widened to. */
+	home?: Area;
+	wider?: Area[];
 }
 
 /** Whether the latest visit to a place was today, in the device's time zone. */

@@ -38,7 +38,6 @@ impl AreaDirectory for Inner {
         Ok(Located {
             city: Some(info("osm-relation-1", AreaKind::City)),
             postal_code: None,
-            country: None,
         })
     }
 
@@ -54,6 +53,7 @@ fn info(id: &str, kind: AreaKind) -> AreaInfo {
         name: id.into(),
         kind,
         detail: None,
+        country: None,
         lat: 50.88,
         lng: 4.7,
     }

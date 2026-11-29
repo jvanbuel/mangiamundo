@@ -23,8 +23,8 @@ pub(super) struct City {
     slug: &'static str,
     pub(super) name: &'static str,
     pub(super) country: &'static str,
-    lat: f64,
-    lng: f64,
+    pub(super) lat: f64,
+    pub(super) lng: f64,
     /// Postal codes of the west and east halves.
     pub(super) codes: [&'static str; 2],
 }
@@ -113,6 +113,11 @@ pub(super) const CITIES: &[City] = &[
 ];
 
 impl City {
+    /// Its country's code.
+    pub(super) fn code(&self) -> Option<&'static str> {
+        catalog::code_for_name(self.country)
+    }
+
     /// About 7 by 7 km around the centre.
     pub(super) fn bbox(&self) -> Bbox {
         let dlng = 0.03 / self.lat.to_radians().cos();
@@ -140,6 +145,7 @@ impl City {
             name: self.name.into(),
             kind: AreaKind::City,
             detail: Some(self.country.into()),
+            country: self.code().map(str::to_string),
             lat: self.lat,
             lng: self.lng,
         }
@@ -152,6 +158,7 @@ impl City {
             name: format!("{} {}", self.codes[index], self.name),
             kind: AreaKind::PostalCode,
             detail: Some(self.country.into()),
+            country: self.code().map(str::to_string),
             lat: f64::midpoint(b.south, b.north),
             lng: f64::midpoint(b.west, b.east),
         }

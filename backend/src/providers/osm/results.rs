@@ -52,6 +52,7 @@ pub(super) fn area_info(r: &Value) -> Option<AreaInfo> {
         name,
         kind,
         detail: (!detail.is_empty()).then_some(detail),
+        country: text(&address, "country_code").map(str::to_uppercase),
         lat: text(r, "lat")?.parse().ok()?,
         lng: text(r, "lon")?.parse().ok()?,
     })
@@ -90,6 +91,7 @@ pub(super) fn photon_areas(found: &Value) -> Vec<AreaInfo> {
                 name,
                 kind,
                 detail: (!detail.is_empty()).then_some(detail),
+                country: text(p, "countrycode").map(str::to_uppercase),
                 lat: point.get(1)?.as_f64()?,
                 lng: point.first()?.as_f64()?,
             })

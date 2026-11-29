@@ -42,33 +42,16 @@ async fn a_postal_code_holds_part_of_its_city() {
 }
 
 #[tokio::test]
-async fn a_whole_country_holds_its_cities() {
+async fn a_city_widens_to_its_country_and_the_world() {
     let app = app().await;
-    let (_, here) = call(
-        &app,
-        "GET",
-        "/api/areas/locate?lat=50.8798&lng=4.71",
-        None,
-        None,
-    )
-    .await;
-    assert_eq!(here["country"]["id"], "demo-belgium");
-    assert_eq!(here["country"]["kind"], "country");
-    let (_, paris) = call(
-        &app,
-        "GET",
-        "/api/areas/locate?lat=48.8566&lng=2.3522",
-        None,
-        None,
-    )
-    .await;
-    assert!(paris["city"].is_object());
-    assert!(paris["country"].is_null(), "France isn't served whole");
-    let (_, found) = call(&app, "GET", "/api/areas?q=belg", None, None).await;
-    assert_eq!(found[0]["id"], "demo-belgium");
-    let (_, suggested) = call(&app, "GET", "/api/areas/suggest?q=Bel", None, None).await;
-    assert_eq!(suggested[0]["id"], "demo-belgium");
-
+    let get = |uri: String| {
+        let app = &app;
+        async move {
+            let (status, body) = call(app, "GET", &uri, None, None).await;
+            assert_eq!(status, StatusCode::OK, "{uri}");
+            body
+        }
+    };
     let codes = |d: &Value| -> Vec<String> {
         d["countries"]
             .as_array()
@@ -77,11 +60,24 @@ async fn a_whole_country_holds_its_cities() {
             .map(|c| c["code"].as_str().unwrap().to_string())
             .collect()
     };
-    let (status, belgium) = call(&app, "GET", "/api/discover?area=demo-belgium", None, None).await;
-    assert_eq!(status, StatusCode::OK);
+    let ids = |areas: &Value| -> Vec<String> {
+        areas
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+
+    let leuven = get(format!("/api/discover?{HERE}")).await;
+    assert_eq!(leuven["area"]["country"], "BE");
+    assert_eq!(ids(&leuven["area"]["wider"]), ["country-be", "world"]);
+
+    let belgium = get("/api/discover?area=country-be".into()).await;
     assert_eq!(belgium["area"]["name"], "Belgium");
-    let (_, leuven) = call(&app, "GET", &format!("/api/discover?{HERE}"), None, None).await;
-    let (_, antwerp) = call(&app, "GET", "/api/discover?area=demo-antwerp", None, None).await;
+    assert_eq!(belgium["area"]["kind"], "country");
+    assert_eq!(ids(&belgium["area"]["wider"]), ["world"]);
+    let antwerp = get("/api/discover?area=demo-antwerp".into()).await;
     let all = codes(&belgium);
     assert!(codes(&leuven)
         .iter()
@@ -90,16 +86,11 @@ async fn a_whole_country_holds_its_cities() {
     assert!(all.len() > codes(&leuven).len());
 
     // Across a country, nearest first within each group of opening hours.
-    let country = &all[0];
-    let (_, places) = call(
-        &app,
-        "GET",
-        &format!("/api/places?area=demo-belgium&country={country}&lat=50.88&lng=4.70"),
-        None,
-        None,
-    )
+    let places = get(format!(
+        "/api/places?area=country-be&country={}&lat=50.88&lng=4.70",
+        all[0]
+    ))
     .await;
-    let places = places.as_array().unwrap();
     let key = |p: &Value| {
         let group = match p["hours"]["status"]["open"].as_bool() {
             Some(true) => 0,
@@ -108,7 +99,22 @@ async fn a_whole_country_holds_its_cities() {
         };
         (group, p["distance_m"].as_u64().unwrap())
     };
+    let places = places.as_array().unwrap();
     assert!(places.windows(2).all(|w| key(&w[0]) <= key(&w[1])));
+
+    // The world holds every place known so far: Belgium's, and Paris's once it's played.
+    let paris = get("/api/discover?area=demo-paris".into()).await;
+    let world = get("/api/discover?area=world".into()).await;
+    assert_eq!(world["area"]["kind"], "world");
+    assert_eq!(ids(&world["area"]["wider"]), [] as [&str; 0]);
+    let everywhere = codes(&world);
+    assert!(all
+        .iter()
+        .chain(&codes(&paris))
+        .all(|c| everywhere.contains(c)));
+
+    let (status, _) = call(&app, "GET", "/api/discover?area=country-zz", None, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]

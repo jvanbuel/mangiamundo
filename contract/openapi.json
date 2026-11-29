@@ -189,8 +189,15 @@
         "type": "string"
       },
       "AreaInfo": {
-        "description": "A place people pick as their location: a city, a postal code or a whole country.",
+        "description": "Where the game is played: a city or a postal code people pick as their location, or\nthe country or the world around it.",
         "properties": {
+          "country": {
+            "description": "The country it lies in (ISO 3166-1 alpha-2, e.g. `BE`); `null` for the world and\nwhere the directory doesn't say.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "detail": {
             "description": "Where it is, to tell same-named areas apart: \"Vlaams-Brabant, Belgium\".",
             "type": [
@@ -224,6 +231,7 @@
           "name",
           "kind",
           "detail",
+          "country",
           "lat",
           "lng"
         ],
@@ -233,7 +241,8 @@
         "enum": [
           "city",
           "postal_code",
-          "country"
+          "country",
+          "world"
         ],
         "type": "string"
       },
@@ -247,10 +256,18 @@
               "fetched_at": {
                 "format": "int64",
                 "type": "integer"
+              },
+              "wider": {
+                "description": "The areas around it to widen the game to, narrowest first: a city's or postal\ncode's country (when known) and the world; a country's world; nothing for the world.",
+                "items": {
+                  "$ref": "#/components/schemas/AreaInfo"
+                },
+                "type": "array"
               }
             },
             "required": [
-              "fetched_at"
+              "fetched_at",
+              "wider"
             ],
             "type": "object"
           }
@@ -1048,17 +1065,6 @@
               }
             ]
           },
-          "country": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/AreaInfo",
-                "description": "The whole country, where it can be played as one area (Belgium, so far)."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "postal_code": {
             "oneOf": [
               {
@@ -1072,8 +1078,7 @@
         },
         "required": [
           "city",
-          "postal_code",
-          "country"
+          "postal_code"
         ],
         "type": "object"
       },
@@ -2270,7 +2275,7 @@
             "description": "An error"
           }
         },
-        "summary": "Cities and postal codes matching what someone typed, after the countries served whole\nwhose name starts with it.",
+        "summary": "Cities and postal codes matching what someone typed.",
         "tags": [
           "areas"
         ]
@@ -2330,7 +2335,7 @@
             "description": "An error"
           }
         },
-        "summary": "The city and postal code a point (usually the device's position) lies in, and the\ncountry when it is served whole.",
+        "summary": "The city and postal code a point (usually the device's position) lies in.",
         "tags": [
           "areas"
         ]
@@ -2393,7 +2398,7 @@
             "description": "An error"
           }
         },
-        "summary": "Suggestions while someone types a city or postal code, after the countries served\nwhole whose name starts with it.",
+        "summary": "Suggestions while someone types a city or postal code.",
         "tags": [
           "areas"
         ]
@@ -2870,7 +2875,7 @@
             "token": []
           }
         ],
-        "summary": "Countries available in the area, progress, badges, profile, events and monthly quests.",
+        "summary": "Countries available in the area, progress, badges, profile, events and monthly quests.\nThe area can be a city or postal code, a whole country (`country-be`, which can take a\nfew minutes to load the first time) or `world`: every place known so far, in the areas\nanyone has played.",
         "tags": [
           "game"
         ]
@@ -2968,7 +2973,7 @@
             "token": []
           }
         ],
-        "summary": "Places in the area: open first, then closed, then unknown hours, alphabetical\nwithin each group. In a whole country, nearest first within each group instead.",
+        "summary": "Places in the area: open first, then closed, then unknown hours, alphabetical\nwithin each group. In a country or the world, nearest first within each group instead.",
         "tags": [
           "game"
         ]

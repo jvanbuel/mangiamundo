@@ -1,7 +1,7 @@
 //! What a progress wheel shows while an area is being fetched.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Instant;
 
 /// The step an area's fetch is in: it runs from `from` to `to` percent and should take
@@ -21,11 +21,26 @@ struct Load {
     step: Option<LoadStep>,
 }
 
-/// Areas being fetched right now, by area id. In memory: the server runs as one machine.
+/// Areas being fetched right now, by area id, and a gate per area so it is fetched once
+/// at a time. In memory: the server runs as one machine.
 #[derive(Clone, Default)]
-pub struct Loads(Arc<Mutex<HashMap<String, Load>>>);
+pub struct Loads(Arc<Mutex<HashMap<String, Load>>>, Gates);
+
+type Gates = Arc<Mutex<HashMap<String, Weak<tokio::sync::Mutex<()>>>>>;
 
 impl Loads {
+    /// The gate of an area: whoever holds it is the one fetching the area.
+    pub(super) fn gate(&self, id: &str) -> Arc<tokio::sync::Mutex<()>> {
+        let mut gates = self.1.lock().unwrap();
+        if let Some(gate) = gates.get(id).and_then(Weak::upgrade) {
+            return gate;
+        }
+        gates.retain(|_, g| g.strong_count() > 0);
+        let gate = Arc::new(tokio::sync::Mutex::new(()));
+        gates.insert(id.to_string(), Arc::downgrade(&gate));
+        gate
+    }
+
     /// Counts a fetch of the area until the returned guard drops, also on an error.
     pub fn begin<'a>(&'a self, id: &'a str) -> LoadDone<'a> {
         self.0

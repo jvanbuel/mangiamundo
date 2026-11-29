@@ -130,8 +130,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Cities and postal codes matching what someone typed, after the countries served whole
-         *     whose name starts with it.
+         * Cities and postal codes matching what someone typed.
          * @description For a search someone submits: `/api/areas/suggest` is the one to call while they type.
          */
         get: operations["search_areas"];
@@ -150,10 +149,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * The city and postal code a point (usually the device's position) lies in, and the
-         *     country when it is served whole.
-         */
+        /** The city and postal code a point (usually the device's position) lies in. */
         get: operations["locate_area"];
         put?: never;
         post?: never;
@@ -170,10 +166,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Suggestions while someone types a city or postal code, after the countries served
-         *     whole whose name starts with it.
-         */
+        /** Suggestions while someone types a city or postal code. */
         get: operations["suggest_areas"];
         put?: never;
         post?: never;
@@ -360,7 +353,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Countries available in the area, progress, badges, profile, events and monthly quests. */
+        /**
+         * Countries available in the area, progress, badges, profile, events and monthly quests.
+         *     The area can be a city or postal code, a whole country (`country-be`, which can take a
+         *     few minutes to load the first time) or `world`: every place known so far, in the areas
+         *     anyone has played.
+         */
         get: operations["discover"];
         put?: never;
         post?: never;
@@ -396,7 +394,7 @@ export interface paths {
         };
         /**
          * Places in the area: open first, then closed, then unknown hours, alphabetical
-         *     within each group. In a whole country, nearest first within each group instead.
+         *     within each group. In a country or the world, nearest first within each group instead.
          */
         get: operations["places"];
         put?: never;
@@ -866,8 +864,16 @@ export interface components {
          * @enum {string}
          */
         AdditionStatus: "pending" | "confirmed" | "duplicate";
-        /** @description A place people pick as their location: a city, a postal code or a whole country. */
+        /**
+         * @description Where the game is played: a city or a postal code people pick as their location, or
+         *     the country or the world around it.
+         */
         AreaInfo: {
+            /**
+             * @description The country it lies in (ISO 3166-1 alpha-2, e.g. `BE`); `null` for the world and
+             *     where the directory doesn't say.
+             */
+            country: string | null;
             /** @description Where it is, to tell same-named areas apart: "Vlaams-Brabant, Belgium". */
             detail: string | null;
             /** @description Opaque and URL-safe, prefixed with the directory name, e.g. `osm-relation-196311`. */
@@ -884,11 +890,16 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        AreaKind: "city" | "postal_code" | "country";
+        AreaKind: "city" | "postal_code" | "country" | "world";
         /** @description An area as clients see it. */
         AreaView: components["schemas"]["AreaInfo"] & {
             /** Format: int64 */
             fetched_at: number;
+            /**
+             * @description The areas around it to widen the game to, narrowest first: a city's or postal
+             *     code's country (when known) and the world; a country's world; nothing for the world.
+             */
+            wider: components["schemas"]["AreaInfo"][];
         };
         /** @description The sign-in methods this server offers, with the public ids the web app needs. */
         AuthProviders: {
@@ -1181,7 +1192,6 @@ export interface components {
         /** @description The areas a point lies in. */
         Located: {
             city: components["schemas"]["AreaInfo"] | null;
-            country: components["schemas"]["AreaInfo"] | null;
             postal_code: components["schemas"]["AreaInfo"] | null;
         };
         MonthlyQuests: {

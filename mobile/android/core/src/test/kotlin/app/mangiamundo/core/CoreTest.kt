@@ -65,8 +65,7 @@ class CoreTest {
         assertEquals(1, place.hours?.week?.count { it.today })
         assertTrue(places.all { it.hours?.week == null })
         assertTrue(json.decodeFromString<List<Area>>(fixture("areas")).isNotEmpty())
-        val located = json.decodeFromString<Located>(fixture("located"))
-        assertEquals(listOf(AreaKind.COUNTRY, AreaKind.CITY, AreaKind.POSTAL_CODE), located.options.map { it.kind })
+        assertEquals(2, json.decodeFromString<Located>(fixture("located")).options.size)
         assertEquals(96, json.decodeFromString<List<UnknownPlace>>(fixture("unknown-places")).first().distanceM)
         assertEquals("area not found", json.decodeFromString<ErrorBody>(fixture("error")).error)
         val added = client.decodeAdded(fixture("added"))
@@ -178,14 +177,16 @@ class CoreTest {
     }
 
     @Test
-    fun picksTheCityUnlessAnotherKindWasKept() {
-        val located = json.decodeFromString<Located>(fixture("located"))
-        assertEquals(located.city, located.pick(null))
-        assertEquals(located.city, located.pick(AreaKind.CITY))
-        assertEquals(located.country, located.pick(AreaKind.COUNTRY))
-        assertEquals(located.postalCode, located.pick(AreaKind.POSTAL_CODE))
-        assertEquals(located.city, located.copy(country = null).pick(AreaKind.COUNTRY))
-        assertEquals(located.postalCode, located.copy(city = null).pick(null))
+    fun aCityWidensToItsCountryAndTheWorld() {
+        val discover = json.decodeFromString<Discover>(fixture("discover"))
+        val area = discover.area!!
+        assertEquals(listOf("country-be", "world"), area.wider.map { it.id })
+        assertEquals(listOf(AreaKind.COUNTRY, AreaKind.WORLD), area.wider.map { it.kind })
+        val here = Area(area.id, "Leuven", lat = 50.88, lng = 4.7)
+        assertEquals(listOf(area.id, "country-be", "world"), scopesOf(here, null, discover).map { it.id })
+        assertEquals(emptyList<Area>(), scopesOf(here.copy(id = "elsewhere"), null, discover))
+        // Once widened, what was kept counts, whatever discover is about now.
+        assertEquals(listOf(area.id, "world"), scopesOf(here, area.wider.drop(1), null).map { it.id })
     }
 
     @Test

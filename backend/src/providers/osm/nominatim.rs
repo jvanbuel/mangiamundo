@@ -67,6 +67,34 @@ impl Nominatim {
         Ok(response)
     }
 
+    /// A country's outline, by its code. Coarser than a city's: it only has to tell which
+    /// side of a border a place is on.
+    async fn country(&self, code: &str) -> anyhow::Result<Option<Boundary>> {
+        if code.len() != 2 || !code.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return Ok(None);
+        }
+        let found = self
+            .get(
+                "search",
+                &[
+                    ("country", code),
+                    ("featureType", "country"),
+                    ("limit", "1"),
+                    ("polygon_geojson", "1"),
+                    ("polygon_threshold", "0.001"),
+                ],
+            )
+            .await?;
+        let boundary = results(&found).find_map(|r| {
+            let info = area_info(r).filter(|a| a.kind == AreaKind::Country)?;
+            Some(Boundary {
+                info,
+                shape: Shape::from_geojson(r.get("geojson")?)?,
+            })
+        });
+        Ok(boundary)
+    }
+
     /// Structured search for one kind of area around a point; the one containing the point wins.
     async fn containing(
         &self,
@@ -161,6 +189,9 @@ impl AreaDirectory for Nominatim {
     }
 
     async fn boundary(&self, id: &str) -> anyhow::Result<Option<Boundary>> {
+        if let Some(code) = id.strip_prefix("country-") {
+            return self.country(code).await;
+        }
         let Some(relation) = id
             .strip_prefix("osm-relation-")
             .filter(|n| n.bytes().all(|b| b.is_ascii_digit()) && !n.is_empty())
