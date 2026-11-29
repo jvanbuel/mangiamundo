@@ -27,12 +27,20 @@ export function unlocked(profile: Profile | undefined, kind: LevelReward['kind']
 }
 
 export function setPalette(palette: string) {
-	localStorage.setItem(PALETTE_KEY, JSON.stringify(palette));
+	try {
+		localStorage.setItem(PALETTE_KEY, JSON.stringify(palette));
+	} catch {
+		// Storage blocked or full: the choice still holds until the page closes.
+	}
 	app.palette = palette;
 }
 
 export function setCardStyle(style: string) {
-	localStorage.setItem(CARD_STYLE_KEY, JSON.stringify(style));
+	try {
+		localStorage.setItem(CARD_STYLE_KEY, JSON.stringify(style));
+	} catch {
+		// Storage blocked or full: the choice still holds until the page closes.
+	}
 	app.cardStyle = style;
 }
 

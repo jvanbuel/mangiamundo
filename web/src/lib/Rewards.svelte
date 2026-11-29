@@ -44,7 +44,7 @@
 						{#if !r.unlocked}
 							<Lock size={16} strokeWidth={2.5} aria-label="Unlocks at level {r.level}" class="lock" />
 						{:else if r.kind !== 'title'}
-							<button class="use" aria-pressed={inUse(r)} onclick={() => use(r)}>
+							<button class="use" aria-label="Use the {r.name} {kindLabel(r.kind)}" aria-pressed={inUse(r)} onclick={() => use(r)}>
 								{inUse(r) ? 'In use' : 'Use'}
 							</button>
 						{:else if inUse(r)}
