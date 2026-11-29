@@ -23,3 +23,32 @@ fn the_import_marker_names_the_box_it_was_made_for() {
     );
     assert_eq!(super::super::local_copy::IMPORTED_AT, name);
 }
+
+#[tokio::test]
+async fn a_copy_of_the_old_box_answers_inside_it_until_the_new_box_is_imported() {
+    let db = crate::store::connect("sqlite::memory:").await.unwrap();
+    let leuven = Bbox {
+        south: 50.84,
+        west: 4.65,
+        north: 50.92,
+        east: 4.76,
+    };
+    // Belgium's outline reaches west of the old box, at sea.
+    let belgium = Bbox {
+        south: 49.497,
+        west: 2.389,
+        north: 51.551,
+        east: 6.408,
+    };
+    let imported = super::super::local_copy::imported;
+    assert!(!imported(&db, leuven).await.unwrap());
+    crate::store::set_setting(&db, "osm_import_at", "1")
+        .await
+        .unwrap();
+    assert!(imported(&db, leuven).await.unwrap());
+    assert!(!imported(&db, belgium).await.unwrap());
+    crate::store::set_setting(&db, IMPORTED_AT, "2")
+        .await
+        .unwrap();
+    assert!(imported(&db, belgium).await.unwrap());
+}

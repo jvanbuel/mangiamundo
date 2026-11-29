@@ -149,8 +149,10 @@ async fn upsert_area(tx: &mut sqlx::SqliteConnection, area: &Area) -> sqlx::Resu
     Ok(())
 }
 
-/// Saves the world: every place there is, in a cached area or in the local copy. Places
-/// only in the local copy are saved as places first. Returns how many places it holds.
+/// Saves the world: every place still listed somewhere, in a cached area or the local copy,
+/// and the places users added. Places only in the local copy are saved as places first.
+/// A place gone from OpenStreetMap, or dropped from its city, keeps its row for its visits
+/// but leaves the world as it left its areas. Returns how many places the world holds.
 pub async fn save_world(db: &SqlitePool, area: &Area) -> sqlx::Result<i64> {
     let mut tx = db.begin().await?;
     upsert_area(&mut tx, area).await?;
@@ -160,10 +162,20 @@ pub async fn save_world(db: &SqlitePool, area: &Area) -> sqlx::Result<i64> {
     for place in imported.iter().filter_map(super::imported::found) {
         upsert_place(&mut tx, &place, area.fetched_at).await?;
     }
-    sqlx::query("INSERT OR IGNORE INTO area_places (area_id, place_id) SELECT ?, id FROM places")
+    sqlx::query("DELETE FROM area_places WHERE area_id = ?1")
         .bind(area.id())
         .execute(&mut *tx)
         .await?;
+    sqlx::query(
+        "INSERT INTO area_places (area_id, place_id)
+         SELECT ?1, p.id FROM places p
+         WHERE p.added_by IS NOT NULL
+            OR EXISTS (SELECT 1 FROM osm_places WHERE id = p.id)
+            OR EXISTS (SELECT 1 FROM area_places WHERE place_id = p.id AND area_id != ?1)",
+    )
+    .bind(area.id())
+    .execute(&mut *tx)
+    .await?;
     let count = sqlx::query_scalar("SELECT COUNT(*) FROM area_places WHERE area_id = ?")
         .bind(area.id())
         .fetch_one(&mut *tx)
