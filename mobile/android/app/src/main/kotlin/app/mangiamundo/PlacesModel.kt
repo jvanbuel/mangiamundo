@@ -32,10 +32,13 @@ internal class PlacesModel(private val vm: AppViewModel) {
         placesJob = vm.viewModelScope.launch {
             placesLoading = true
             try {
+                // From the user when known, otherwise from the map pin, which stays on the city
+                // searched for when the game is widened to its country or the world.
+                val from = vm.userPosition() ?: (here.lat to here.lng)
                 vm.places = if (elsewhere(code)) {
-                    api.nearest(code, vm.userPosition() ?: (here.lat to here.lng))
+                    api.nearest(code, from)
                 } else {
-                    api.places(here.area.id, code, vm.userPosition())
+                    api.places(here.area.id, code, from)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
