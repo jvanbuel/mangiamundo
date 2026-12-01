@@ -109,7 +109,9 @@ async fn tells_subscribers_once_about_new_food_from_the_import() {
         countries: vec![],
     };
     let bbox = mangiamundo::providers::osm::IMPORT_BBOX;
-    store::set_setting(&db, "osm_import_at", "1").await.unwrap();
+    store::set_setting(&db, mangiamundo::providers::osm::IMPORTED_AT, "1")
+        .await
+        .unwrap();
 
     // An import that brings only food they already ate: nothing to say.
     let before = received();

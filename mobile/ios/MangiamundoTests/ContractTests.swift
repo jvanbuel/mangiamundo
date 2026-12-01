@@ -16,6 +16,10 @@ final class ContractTests: XCTestCase {
     func testDecodesContractFixtures() throws {
         XCTAssertGreaterThan(try decode(Catalog.self, "countries").countries.count, 200)
         let discover = try decode(Discover.self, "discover")
+        XCTAssertEqual(discover.area?.wider.map(\.id), ["country-be", "world"])
+        XCTAssertEqual(discover.area?.wider.map(\.kind), [.country, .world])
+        let here = Area(id: discover.area?.id ?? "", name: "Leuven", kind: .city, detail: nil, lat: 50.88, lng: 4.7)
+        XCTAssertEqual(areaScopes(home: here, stored: nil, discover: discover.area).map(\.id), [here.id, "country-be", "world"])
         XCTAssertEqual(discover.placesVisited, 2)
         XCTAssertFalse(discover.events.isEmpty)
         XCTAssertEqual(discover.profile.streak, 1)

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
 use super::{ApiError, ApiResult, ErrorBody, MaybeUser, Path, Query};
-use crate::providers::osm;
+use crate::providers::{osm, AreaKind};
 use crate::store::{self, HoursStatus, PlaceView};
 use crate::{areas, catalog, game, geo, hours, AppState};
 
@@ -23,7 +23,7 @@ pub(super) struct PlacesQuery {
 }
 
 /// Places in the area: open first, then closed, then unknown hours, alphabetical
-/// within each group.
+/// within each group. In a country or the world, nearest first within each group instead.
 #[utoipa::path(
     get, path = "/api/places", tag = "game", params(PlacesQuery),
     security((), ("token" = [])),
@@ -47,8 +47,14 @@ pub(super) async fn places(
     for place in &mut places {
         complete(place, from_lat, from_lng, now);
     }
-    // Open first, then closed, then unknown hours; alphabetical within each group.
-    places.sort_by_cached_key(|p| (group(p), p.name.to_lowercase()));
+    // Open first, then closed, then unknown hours; alphabetical within each group, except
+    // across a country or the world, where a place an hour away isn't like one round the
+    // corner.
+    if matches!(info.kind, AreaKind::Country | AreaKind::World) {
+        places.sort_by_key(|p| (group(p), p.distance_m));
+    } else {
+        places.sort_by_cached_key(|p| (group(p), p.name.to_lowercase()));
+    }
     Ok(Json(places))
 }
 
@@ -198,8 +204,9 @@ pub(super) struct NearestQuery {
 
 /// The places serving a country's food nearest to a point, nearest first, whatever area
 /// they are in: for a country with nothing in the user's area, or to look further afield.
-/// Places come from the cached areas and the daily import, so far-away places are known only
-/// where somebody has played. An unknown country is a 404; one with no known place an empty list.
+/// Places come from the cached areas, the daily import of Belgium and a weekly worldwide import
+/// of up to 1,000 places per national cuisine, so for a common cuisine the nearest far-away
+/// places may be missing. An unknown country is a 404; one with no known place an empty list.
 #[utoipa::path(
     get, path = "/api/countries/{code}/nearest", tag = "game",
     params(("code" = String, Path, description = "ISO 3166-1 alpha-2, as in `/api/countries`."), NearestQuery),

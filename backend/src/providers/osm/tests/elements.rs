@@ -52,7 +52,7 @@ fn restaurants_without_a_cuisine_are_unknown_not_places() {
     assert_eq!(places(all), [] as [FoundPlace; 0]);
     let q = import_query(IMPORT_BBOX, 300);
     assert!(
-        q.contains("[!\"cuisine\"][\"name\"](49.4,2.4,51.6,6.5)"),
+        q.contains("[!\"cuisine\"][\"name\"](49.4,2.3,51.6,6.5)"),
         "{q}"
     );
 }

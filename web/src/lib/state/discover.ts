@@ -120,8 +120,10 @@ export function elsewhere(code: string): boolean {
 }
 
 /** A country's list: its places in the area, or the nearest elsewhere when there are none,
- * measured from the user when known, otherwise from the map pin. */
+ * measured from the user when known, otherwise from the map pin (which stays on the city
+ * searched for when the game is widened to its country or the world). */
 export function placesOf(code: string, location: Location): Promise<Place[]> {
-	if (!elsewhere(code)) return api.places(location.area.id, code, here());
-	return api.nearest(code, here() ?? { lat: location.lat, lng: location.lng });
+	const from = here() ?? { lat: location.lat, lng: location.lng };
+	if (!elsewhere(code)) return api.places(location.area.id, code, from);
+	return api.nearest(code, from);
 }

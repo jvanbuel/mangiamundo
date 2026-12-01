@@ -1,5 +1,6 @@
 {
   "city": {
+    "country": "BE",
     "detail": "Belgium",
     "id": "demo-leuven",
     "kind": "city",
@@ -8,6 +9,7 @@
     "name": "Leuven"
   },
   "postal_code": {
+    "country": "BE",
     "detail": "Belgium",
     "id": "demo-leuven-3010",
     "kind": "postal_code",

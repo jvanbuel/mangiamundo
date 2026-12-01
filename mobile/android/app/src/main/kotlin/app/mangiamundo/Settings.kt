@@ -21,7 +21,14 @@ data class SavedLocation(
     val lng: Double,
     val fromGps: Boolean,
     val options: List<Area> = emptyList(),
-)
+    /** While the game is widened to a country or the world ([area]), the city or postal code it was widened from. */
+    val home: Area? = null,
+    /** While widened, the areas it can be widened to. */
+    val wider: List<Area>? = null,
+) {
+    /** The city or postal code, also while the game is widened. */
+    val here: Area get() = home ?: area
+}
 
 private val json = Json { ignoreUnknownKeys = true }
 private val notTodaySerializer = MapSerializer(String.serializer(), Long.serializer())
@@ -53,6 +60,8 @@ class Settings(context: Context) : TokenStore {
                     lng = Double.fromBits(prefs.getLong("lng", 0)),
                     fromGps = prefs.getBoolean("gps", false),
                     options = json.decodeFromString(ListSerializer(Area.serializer()), prefs.getString("options", "[]")!!),
+                    home = prefs.getString("home", null)?.let { json.decodeFromString(Area.serializer(), it) },
+                    wider = prefs.getString("wider", null)?.let { json.decodeFromString(ListSerializer(Area.serializer()), it) },
                 )
             }.getOrNull()
         }
@@ -65,6 +74,8 @@ class Settings(context: Context) : TokenStore {
             } else {
                 putString("area", json.encodeToString(Area.serializer(), value.area))
                 putString("options", json.encodeToString(ListSerializer(Area.serializer()), value.options))
+                putString("home", value.home?.let { json.encodeToString(Area.serializer(), it) })
+                putString("wider", value.wider?.let { json.encodeToString(ListSerializer(Area.serializer()), it) })
                 putLong("lat", value.lat.toRawBits())
                 putLong("lng", value.lng.toRawBits())
                 putBoolean("gps", value.fromGps)

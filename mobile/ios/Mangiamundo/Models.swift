@@ -183,6 +183,7 @@ struct Celebration: Decodable, Identifiable {
 }
 
 struct Discover: Decodable {
+    let area: DiscoverArea?
     let countries: [CountryProgress]
     let continents: [GroupProgress]
     let world: GroupProgress

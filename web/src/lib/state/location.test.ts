@@ -78,3 +78,33 @@ describe('here', () => {
 		expect(where.here()).toBeNull();
 	});
 });
+
+describe('widen', () => {
+	const leuven = area({ id: 'leuven', name: 'Leuven', kind: 'city', country: 'BE' });
+	const belgium = area({ id: 'country-be', name: 'Belgium', kind: 'country', country: 'BE' });
+	const world = area({ id: 'world', name: 'World', kind: 'world', country: null });
+
+	beforeEach(async () => {
+		await where.setLocation(location({ area: leuven }));
+		app.discover = { area: { ...leuven, fetched_at: 0, wider: [belgium, world] } } as typeof app.discover;
+	});
+
+	it('offers here, its country and the world', () => {
+		expect(where.scopes().map((a) => a.id)).toEqual(['leuven', 'country-be', 'world']);
+	});
+
+	it('plays the country and the world, keeping here to come back to', async () => {
+		await where.widen(belgium);
+		expect(app.location?.area.id).toBe('country-be');
+		expect(app.location?.home?.id).toBe('leuven');
+		// What lies around here is kept while the country's own discover loads.
+		expect(where.scopes().map((a) => a.id)).toEqual(['leuven', 'country-be', 'world']);
+		await where.widen(world);
+		expect(app.location?.home?.id).toBe('leuven');
+		await where.widen(leuven);
+		expect(app.location?.area.id).toBe('leuven');
+		expect(app.location?.home).toBeUndefined();
+		// A country or the world is never a recent area.
+		expect(ids()).toEqual(['leuven']);
+	});
+});

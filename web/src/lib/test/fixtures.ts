@@ -20,7 +20,7 @@ export function catalog(flags: Record<string, string>): Catalog {
 }
 
 export function area(fields: Partial<Area> = {}): Area {
-	return { id: 'city-leuven', kind: 'city', name: 'Leuven', detail: null, lat: 50.88, lng: 4.7, ...fields };
+	return { id: 'city-leuven', kind: 'city', name: 'Leuven', detail: null, country: 'BE', lat: 50.88, lng: 4.7, ...fields };
 }
 
 export function location(fields: Partial<Location> = {}): Location {

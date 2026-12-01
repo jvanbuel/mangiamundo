@@ -7,12 +7,16 @@ use async_trait::async_trait;
 use futures::stream::{FuturesUnordered, StreamExt};
 
 use super::elements::{elements, places, Element};
-use super::queries::{element_query, query};
+use super::queries::{country_query, element_query, query};
 use crate::geo::Bbox;
-use crate::providers::{Boundary, FoundPlace, Lookup, PlacesProvider};
+use crate::providers::{AreaKind, Boundary, FoundPlace, Lookup, PlacesProvider};
 
 /// For an area: how long a server gets before the next one is asked too.
 const NEXT_SERVER_AFTER: Duration = Duration::from_secs(15);
+
+/// How long Overpass may work on a whole country, and about how long it takes.
+const COUNTRY_TIMEOUT_SECS: u64 = 300;
+const COUNTRY_EXPECTED_SECS: f64 = 90.0;
 /// At most this many area requests at once, however many servers are configured.
 const MAX_RUNNING: usize = 3;
 /// Expected time of an area query until one has been measured.
@@ -117,6 +121,34 @@ impl Overpass {
     }
 
     /// Remembers how long a successful area query took.
+    /// A whole country's places, in one long query: by the country's code, not its box,
+    /// which for most countries holds a slice of their neighbours (or of the world, for
+    /// one with islands far away). Not asked of a second server while the first works on
+    /// it: that would only double a heavy query.
+    async fn country(
+        &self,
+        area: &Boundary,
+        on_next_server: &(dyn Fn() + Send + Sync),
+    ) -> anyhow::Result<Vec<FoundPlace>> {
+        let code = area
+            .info
+            .country
+            .as_deref()
+            .ok_or_else(|| anyhow::anyhow!("{} has no country code", area.info.id))?;
+        let started = Instant::now();
+        let places = self
+            .fetch_any(
+                &country_query(code, COUNTRY_TIMEOUT_SECS),
+                Duration::from_secs(COUNTRY_TIMEOUT_SECS + 30),
+                None,
+                on_next_server,
+            )
+            .await?;
+        let secs = started.elapsed().as_secs_f64();
+        tracing::info!(secs, places = places.len(), code, "overpass country query");
+        Ok(places)
+    }
+
     pub(super) fn measured(&self, secs: f64) {
         let mut usual = self.usual_secs.lock().unwrap();
         *usual = 0.7 * *usual + 0.3 * secs;
@@ -134,6 +166,9 @@ impl PlacesProvider for Overpass {
         area: &Boundary,
         on_next_server: &(dyn Fn() + Send + Sync),
     ) -> anyhow::Result<Vec<FoundPlace>> {
+        if area.info.kind == AreaKind::Country {
+            return self.country(area, on_next_server).await;
+        }
         let started = Instant::now();
         let query = query(area.shape.bbox(), 60);
         let mut places = self
@@ -151,8 +186,12 @@ impl PlacesProvider for Overpass {
         Ok(places)
     }
 
-    fn expected_secs(&self, _area: &Boundary) -> f64 {
-        *self.usual_secs.lock().unwrap()
+    fn expected_secs(&self, area: &Boundary) -> f64 {
+        if area.info.kind == AreaKind::Country {
+            COUNTRY_EXPECTED_SECS
+        } else {
+            *self.usual_secs.lock().unwrap()
+        }
     }
 
     async fn place(&self, id: &str) -> anyhow::Result<Lookup> {

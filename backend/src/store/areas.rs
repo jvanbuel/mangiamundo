@@ -2,10 +2,11 @@
 
 use sqlx::{Row, SqlitePool};
 
+use crate::catalog;
 use crate::geo::Shape;
 use crate::providers::{AreaInfo, AreaKind, Boundary, FoundPlace};
 
-/// A cached provider lookup for a city or postal code.
+/// A cached provider lookup for a city, postal code or country.
 #[derive(Debug, Clone)]
 pub struct Area {
     pub boundary: Boundary,
@@ -23,6 +24,36 @@ pub(super) fn kind_name(kind: AreaKind) -> &'static str {
     match kind {
         AreaKind::City => "city",
         AreaKind::PostalCode => "postal_code",
+        AreaKind::Country => "country",
+        AreaKind::World => "world",
+    }
+}
+
+fn kind_of(name: &str) -> Option<AreaKind> {
+    match name {
+        "city" => Some(AreaKind::City),
+        "postal_code" => Some(AreaKind::PostalCode),
+        "country" => Some(AreaKind::Country),
+        "world" => Some(AreaKind::World),
+        _ => None,
+    }
+}
+
+/// An area as stored. One cached before areas had a country goes by its detail.
+fn info_of(r: &sqlx::sqlite::SqliteRow, kind: AreaKind) -> AreaInfo {
+    let detail: Option<String> = r.get("detail");
+    let country = r.get::<Option<String>, _>("country").or_else(|| {
+        let name = detail.as_deref()?.rsplit(',').next()?.trim();
+        catalog::code_for_name(name).map(str::to_string)
+    });
+    AreaInfo {
+        id: r.get("id"),
+        name: r.get("name"),
+        kind,
+        detail,
+        country,
+        lat: r.get("lat"),
+        lng: r.get("lng"),
     }
 }
 
@@ -32,22 +63,11 @@ pub async fn find_area(db: &SqlitePool, id: &str) -> sqlx::Result<Option<Area>> 
         .fetch_optional(db)
         .await?;
     Ok(row.and_then(|r| {
-        let kind = match r.get::<String, _>("kind").as_str() {
-            "city" => AreaKind::City,
-            "postal_code" => AreaKind::PostalCode,
-            _ => return None,
-        };
+        let kind = kind_of(r.get("kind"))?;
         let shape: Shape = serde_json::from_str(r.get("shape")).ok()?;
         Some(Area {
             boundary: Boundary {
-                info: AreaInfo {
-                    id: r.get("id"),
-                    name: r.get("name"),
-                    kind,
-                    detail: r.get("detail"),
-                    lat: r.get("lat"),
-                    lng: r.get("lng"),
-                },
+                info: info_of(&r, kind),
                 shape,
             },
             provider: r.get("provider"),
@@ -61,27 +81,8 @@ pub async fn find_area(db: &SqlitePool, id: &str) -> sqlx::Result<Option<Area>> 
 /// added stay in the area.
 pub async fn save_area(db: &SqlitePool, area: &Area, places: &[FoundPlace]) -> sqlx::Result<()> {
     let info = &area.boundary.info;
-    let shape = serde_json::to_string(&area.boundary.shape).expect("a shape serializes");
     let mut tx = db.begin().await?;
-    sqlx::query(
-        "INSERT INTO areas (id, name, kind, detail, lat, lng, shape, provider, fetched_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind,
-             detail = excluded.detail, lat = excluded.lat, lng = excluded.lng,
-             shape = excluded.shape, fetched_at = excluded.fetched_at",
-    )
-    .bind(&info.id)
-    .bind(&info.name)
-    .bind(kind_name(info.kind))
-    .bind(&info.detail)
-    .bind(info.lat)
-    .bind(info.lng)
-    .bind(shape)
-    // Never read back for anything, but the column is NOT NULL without a default.
-    .bind(&area.provider)
-    .bind(area.fetched_at)
-    .execute(&mut *tx)
-    .await?;
+    upsert_area(&mut tx, area).await?;
     sqlx::query(
         "DELETE FROM area_places WHERE area_id = ?
          AND place_id NOT IN (SELECT id FROM places WHERE added_by IS NOT NULL)",
@@ -120,6 +121,73 @@ pub async fn save_area(db: &SqlitePool, area: &Area, places: &[FoundPlace]) -> s
             .await?;
     }
     tx.commit().await
+}
+
+async fn upsert_area(tx: &mut sqlx::SqliteConnection, area: &Area) -> sqlx::Result<()> {
+    let info = &area.boundary.info;
+    let shape = serde_json::to_string(&area.boundary.shape).expect("a shape serializes");
+    sqlx::query(
+        "INSERT INTO areas (id, name, kind, detail, country, lat, lng, shape, provider, fetched_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, kind = excluded.kind,
+             detail = excluded.detail, country = excluded.country, lat = excluded.lat,
+             lng = excluded.lng, shape = excluded.shape, fetched_at = excluded.fetched_at",
+    )
+    .bind(&info.id)
+    .bind(&info.name)
+    .bind(kind_name(info.kind))
+    .bind(&info.detail)
+    .bind(&info.country)
+    .bind(info.lat)
+    .bind(info.lng)
+    .bind(shape)
+    // Never read back for anything, but the column is NOT NULL without a default.
+    .bind(&area.provider)
+    .bind(area.fetched_at)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
+/// Saves the world: every place still listed somewhere, in a cached area, the local copy or
+/// the world import, and the places users added. Places only in a copy are saved as places
+/// first.
+/// A place gone from OpenStreetMap, or dropped from its city, keeps its row for its visits
+/// but leaves the world as it left its areas. Returns how many places the world holds.
+pub async fn save_world(db: &SqlitePool, area: &Area) -> sqlx::Result<i64> {
+    let mut tx = db.begin().await?;
+    upsert_area(&mut tx, area).await?;
+    for table in ["osm_places", "world_places"] {
+        let imported = sqlx::query(&format!(
+            "SELECT * FROM {table} WHERE id NOT IN (SELECT id FROM places)"
+        ))
+        .fetch_all(&mut *tx)
+        .await?;
+        for place in imported.iter().filter_map(super::imported::found) {
+            upsert_place(&mut tx, &place, area.fetched_at).await?;
+        }
+    }
+    sqlx::query("DELETE FROM area_places WHERE area_id = ?1")
+        .bind(area.id())
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "INSERT INTO area_places (area_id, place_id)
+         SELECT ?1, p.id FROM places p
+         WHERE p.added_by IS NOT NULL
+            OR EXISTS (SELECT 1 FROM osm_places WHERE id = p.id)
+            OR EXISTS (SELECT 1 FROM world_places WHERE id = p.id)
+            OR EXISTS (SELECT 1 FROM area_places WHERE place_id = p.id AND area_id != ?1)",
+    )
+    .bind(area.id())
+    .execute(&mut *tx)
+    .await?;
+    let count = sqlx::query_scalar("SELECT COUNT(*) FROM area_places WHERE area_id = ?")
+        .bind(area.id())
+        .fetch_one(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(count)
 }
 
 pub(super) async fn upsert_place(
@@ -168,12 +236,13 @@ pub async fn areas_of_place(db: &SqlitePool, place_id: &str) -> sqlx::Result<Vec
         .await
 }
 
-/// The cached areas whose outline holds a point, by id.
+/// The cached cities and postal codes whose outline holds a point, by id. Countries and
+/// the world are left out: they hold every point of a city.
 pub async fn areas_containing(db: &SqlitePool, lat: f64, lng: f64) -> sqlx::Result<Vec<Boundary>> {
-    // Areas are at most 1.5° across, so any area holding the point is centred within that.
+    // Cities are at most 1.5° across, so any city holding the point is centred within that.
     let near = sqlx::query(
-        "SELECT id, name, kind, detail, lat, lng, shape FROM areas
-         WHERE lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY id",
+        "SELECT id, name, kind, detail, country, lat, lng, shape FROM areas
+         WHERE kind IN ('city', 'postal_code') AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? ORDER BY id",
     )
     .bind(lat - 1.5)
     .bind(lat + 1.5)
@@ -184,21 +253,10 @@ pub async fn areas_containing(db: &SqlitePool, lat: f64, lng: f64) -> sqlx::Resu
     Ok(near
         .into_iter()
         .filter_map(|r| {
-            let kind = match r.get::<String, _>("kind").as_str() {
-                "city" => AreaKind::City,
-                "postal_code" => AreaKind::PostalCode,
-                _ => return None,
-            };
+            let kind = kind_of(r.get("kind"))?;
             let shape: Shape = serde_json::from_str(r.get("shape")).ok()?;
             shape.contains(lat, lng).then(|| Boundary {
-                info: AreaInfo {
-                    id: r.get("id"),
-                    name: r.get("name"),
-                    kind,
-                    detail: r.get("detail"),
-                    lat: r.get("lat"),
-                    lng: r.get("lng"),
-                },
+                info: info_of(&r, kind),
                 shape,
             })
         })

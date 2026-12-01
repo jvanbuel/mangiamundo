@@ -334,8 +334,9 @@ export interface paths {
         /**
          * The places serving a country's food nearest to a point, nearest first, whatever area
          *     they are in: for a country with nothing in the user's area, or to look further afield.
-         *     Places come from the cached areas and the daily import, so far-away places are known only
-         *     where somebody has played. An unknown country is a 404; one with no known place an empty list.
+         *     Places come from the cached areas, the daily import of Belgium and a weekly worldwide import
+         *     of up to 1,000 places per national cuisine, so for a common cuisine the nearest far-away
+         *     places may be missing. An unknown country is a 404; one with no known place an empty list.
          */
         get: operations["nearest"];
         put?: never;
@@ -353,7 +354,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Countries available in the area, progress, badges, profile, events and monthly quests. */
+        /**
+         * Countries available in the area, progress, badges, profile, events and monthly quests.
+         *     The area can be a city or postal code, a whole country (`country-be`, which can take a
+         *     few minutes to load the first time) or `world`: every place known so far, in the areas
+         *     anyone has played and from a weekly worldwide import of up to 1,000 places per national
+         *     cuisine.
+         */
         get: operations["discover"];
         put?: never;
         post?: never;
@@ -389,7 +396,7 @@ export interface paths {
         };
         /**
          * Places in the area: open first, then closed, then unknown hours, alphabetical
-         *     within each group.
+         *     within each group. In a country or the world, nearest first within each group instead.
          */
         get: operations["places"];
         put?: never;
@@ -859,8 +866,16 @@ export interface components {
          * @enum {string}
          */
         AdditionStatus: "pending" | "confirmed" | "duplicate";
-        /** @description A place people pick as their location: a city or a postal code. */
+        /**
+         * @description Where the game is played: a city or a postal code people pick as their location, or
+         *     the country or the world around it.
+         */
         AreaInfo: {
+            /**
+             * @description The country it lies in (ISO 3166-1 alpha-2, e.g. `BE`); `null` for the world and
+             *     where the directory doesn't say.
+             */
+            country: string | null;
             /** @description Where it is, to tell same-named areas apart: "Vlaams-Brabant, Belgium". */
             detail: string | null;
             /** @description Opaque and URL-safe, prefixed with the directory name, e.g. `osm-relation-196311`. */
@@ -877,11 +892,16 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        AreaKind: "city" | "postal_code";
+        AreaKind: "city" | "postal_code" | "country" | "world";
         /** @description An area as clients see it. */
         AreaView: components["schemas"]["AreaInfo"] & {
             /** Format: int64 */
             fetched_at: number;
+            /**
+             * @description The areas around it to widen the game to, narrowest first: a city's or postal
+             *     code's country (when known) and the world; a country's world; nothing for the world.
+             */
+            wider: components["schemas"]["AreaInfo"][];
         };
         /** @description The sign-in methods this server offers, with the public ids the web app needs. */
         AuthProviders: {

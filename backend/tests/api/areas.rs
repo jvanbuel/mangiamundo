@@ -42,6 +42,82 @@ async fn a_postal_code_holds_part_of_its_city() {
 }
 
 #[tokio::test]
+async fn a_city_widens_to_its_country_and_the_world() {
+    let app = app().await;
+    let get = |uri: String| {
+        let app = &app;
+        async move {
+            let (status, body) = call(app, "GET", &uri, None, None).await;
+            assert_eq!(status, StatusCode::OK, "{uri}");
+            body
+        }
+    };
+    let codes = |d: &Value| -> Vec<String> {
+        d["countries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["code"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let ids = |areas: &Value| -> Vec<String> {
+        areas
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+
+    let leuven = get(format!("/api/discover?{HERE}")).await;
+    assert_eq!(leuven["area"]["country"], "BE");
+    assert_eq!(ids(&leuven["area"]["wider"]), ["country-be", "world"]);
+
+    let belgium = get("/api/discover?area=country-be".into()).await;
+    assert_eq!(belgium["area"]["name"], "Belgium");
+    assert_eq!(belgium["area"]["kind"], "country");
+    assert_eq!(ids(&belgium["area"]["wider"]), ["world"]);
+    let antwerp = get("/api/discover?area=demo-antwerp".into()).await;
+    let all = codes(&belgium);
+    assert!(codes(&leuven)
+        .iter()
+        .chain(&codes(&antwerp))
+        .all(|c| all.contains(c)));
+    assert!(all.len() > codes(&leuven).len());
+
+    // Across a country, nearest first within each group of opening hours.
+    let places = get(format!(
+        "/api/places?area=country-be&country={}&lat=50.88&lng=4.70",
+        all[0]
+    ))
+    .await;
+    let key = |p: &Value| {
+        let group = match p["hours"]["status"]["open"].as_bool() {
+            Some(true) => 0,
+            Some(false) => 1,
+            None => 2,
+        };
+        (group, p["distance_m"].as_u64().unwrap())
+    };
+    let places = places.as_array().unwrap();
+    assert!(places.windows(2).all(|w| key(&w[0]) <= key(&w[1])));
+
+    // The world holds every place known so far: Belgium's, and Paris's once it's played.
+    let paris = get("/api/discover?area=demo-paris".into()).await;
+    let world = get("/api/discover?area=world".into()).await;
+    assert_eq!(world["area"]["kind"], "world");
+    assert_eq!(ids(&world["area"]["wider"]), [] as [&str; 0]);
+    let everywhere = codes(&world);
+    assert!(all
+        .iter()
+        .chain(&codes(&paris))
+        .all(|c| everywhere.contains(c)));
+
+    let (status, _) = call(&app, "GET", "/api/discover?area=country-zz", None, None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn areas_can_be_searched_and_located() {
     let app = app().await;
     let (status, found) = call(&app, "GET", "/api/areas?q=leuv", None, None).await;

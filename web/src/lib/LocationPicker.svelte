@@ -3,7 +3,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import AreaOptions from './AreaOptions.svelte';
 	import * as api from './api';
-	import { app, chooseArea, forgetRecent, locate, switchArea } from './state.svelte';
+	import { app, chooseArea, forgetRecent, homeOf, locate, switchArea } from './state.svelte';
 	import type { Area } from './types';
 
 	let { onclose }: { onclose?: () => void } = $props();
@@ -14,9 +14,10 @@
 	let searched = $state(false);
 	let error = $state<string | null>(null);
 
-	const kindLabel = (area: Area) => (area.kind === 'city' ? 'City' : 'Postal code');
+	const KIND_LABELS = { city: 'City', postal_code: 'Postal code', country: 'Country', world: 'World' } as const;
+	const kindLabel = (area: Area) => KIND_LABELS[area.kind];
 	/** Recent areas other than the current one. */
-	const recents = $derived(app.recents.filter((a) => a.id !== app.location?.area.id).slice(0, 5));
+	const recents = $derived(app.recents.filter((a) => !app.location || a.id !== homeOf(app.location).id).slice(0, 5));
 
 	// Suggestions while typing. Failures are ignored: Search still works.
 	$effect(() => {
