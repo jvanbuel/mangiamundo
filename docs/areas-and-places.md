@@ -37,8 +37,8 @@ across the map rather than clustered). One query every `WORLD_IMPORT_GAP_MINUTES
 (default 30, 0 turns it off) while any cuisine was last imported a week ago or more;
 after a failure it pauses an hour, doubling up to 16 hours, and the cuisine that failed
 waits a day while the others go ahead. Places already saved take in what an import
-changed (a new cuisine moves them to its countries), except those in the local copy of
-Belgium, which is refreshed daily. On a fresh server the
+changed (a new cuisine moves them to its countries). Where the local copy of Belgium
+and the world import disagree, the local copy wins: it is refreshed daily. On a fresh server the
 first pass takes about three days. The places land in `world_places` and feed only the
 world and a country's nearest places (`/api/countries/{code}/nearest`), never a city or
 postal code, which the cap would leave incomplete. A common cuisine like Italian has far

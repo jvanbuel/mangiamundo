@@ -98,3 +98,26 @@ async fn the_nearest_places_come_from_the_world_import_too_each_once() {
     let again = nearest(&db, "PE", None, LEUVEN, 10).await.unwrap();
     assert_eq!(again.len(), 3);
 }
+
+#[tokio::test]
+async fn a_place_in_both_copies_goes_by_the_local_one() {
+    let db = connect("sqlite::memory:").await.unwrap();
+    let all = Bbox {
+        south: -90.0,
+        west: -180.0,
+        north: 90.0,
+        east: 180.0,
+    };
+    replace_world(&db, "TH", &[place("saigon", 50.85, 4.35, "thai")], 1)
+        .await
+        .unwrap();
+    replace_imported(&db, all, &[place("saigon", 50.85, 4.35, "vietnamese")])
+        .await
+        .unwrap();
+    assert!(nearest(&db, "TH", None, LEUVEN, 10)
+        .await
+        .unwrap()
+        .is_empty());
+    let found = nearest(&db, "VN", None, LEUVEN, 10).await.unwrap();
+    assert_eq!(found[0].countries, ["VN"]);
+}

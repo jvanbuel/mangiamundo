@@ -262,3 +262,28 @@ async fn a_saved_place_takes_in_its_new_cuisine_from_the_world_import() {
         .unwrap();
     assert_eq!(cuisine, "vietnamese");
 }
+
+#[tokio::test]
+async fn a_saved_place_takes_in_its_new_cuisine_from_the_local_copy() {
+    let db = connect("sqlite::memory:").await.unwrap();
+    let all = Bbox {
+        south: -90.0,
+        west: -180.0,
+        north: 90.0,
+        east: 180.0,
+    };
+    replace_imported(&db, all, &[place("saigon", 50.85, 4.35, "thai")])
+        .await
+        .unwrap();
+    // Saved by a nearest list, in no area.
+    nearest(&db, "TH", None, (50.85, 4.35), 5).await.unwrap();
+    replace_imported(&db, all, &[place("saigon", 50.85, 4.35, "vietnamese")])
+        .await
+        .unwrap();
+    let countries: Vec<String> =
+        sqlx::query_scalar("SELECT country FROM place_countries WHERE place_id = 'saigon'")
+            .fetch_all(&db)
+            .await
+            .unwrap();
+    assert_eq!(countries, ["VN"]);
+}

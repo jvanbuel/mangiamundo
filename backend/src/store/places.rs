@@ -184,16 +184,20 @@ pub async fn nearest(
         .map(|r| Nearby::Listed(with_latest_visit(r)))
         .collect();
     // The copies keep raw `cuisine` values, so match their tags loosely here and exactly
-    // below. A place can be in both: the local copy's row goes first, as it is refreshed daily.
+    // below. A place in both goes by the local copy, which is refreshed daily, even when only
+    // the world import's row would match.
     let tags = catalog::cuisine_tags(country);
-    let mut seen = std::collections::HashSet::new();
-    for table in ["osm_places", "world_places"] {
+    let sources = [
+        "osm_places",
+        "(SELECT * FROM world_places WHERE id NOT IN (SELECT id FROM osm_places))",
+    ];
+    for rows in sources {
         if tags.is_empty() {
             break;
         }
         let like = vec!["lower(replace(cuisine, ' ', '_')) LIKE ?"; tags.len()].join(" OR ");
         let sql =
-            format!("SELECT * FROM {table} WHERE id NOT IN (SELECT id FROM places) AND ({like})");
+            format!("SELECT * FROM {rows} WHERE id NOT IN (SELECT id FROM places) AND ({like})");
         let mut query = sqlx::query(&sql);
         for tag in tags {
             query = query.bind(format!("%{tag}%"));
@@ -204,7 +208,7 @@ pub async fn nearest(
                 .await?
                 .iter()
                 .filter_map(imported::found)
-                .filter(|p| p.countries.contains(&country) && seen.insert(p.id.clone()))
+                .filter(|p| p.countries.contains(&country))
                 .map(Nearby::Imported),
         );
     }

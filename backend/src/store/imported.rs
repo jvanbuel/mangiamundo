@@ -11,8 +11,9 @@ use crate::geo::{Bbox, Shape};
 use crate::providers::{FoundPlace, Lookup};
 
 /// Replaces the imported OpenStreetMap places in `bbox`, and marks the cached areas centred
-/// in it as stale so their next request rebuilds them from the new copy. Pending places
-/// that the import now has are swapped for it; returns how many.
+/// in it as stale so their next request rebuilds them from the new copy. Places already
+/// saved take in what changed, also those in no area. Pending places that the import now
+/// has are swapped for it; returns how many.
 pub async fn replace_imported(
     db: &SqlitePool,
     bbox: Bbox,
@@ -35,6 +36,7 @@ pub async fn replace_imported(
     for place in places {
         keep_imported(&mut tx, place).await?;
     }
+    take_in_changes(&mut tx, "osm_places", None, now()).await?;
     let matched = match_pending(&mut tx, now()).await?;
     tx.commit().await?;
     Ok(matched)
@@ -78,21 +80,37 @@ pub async fn replace_world(
         .execute(&mut *tx)
         .await?;
     }
-    let changed = sqlx::query(
-        "SELECT w.* FROM world_places w JOIN places p ON p.id = w.id
-         WHERE w.job = ? AND p.added_by IS NULL
-           AND w.id NOT IN (SELECT id FROM osm_places)
-           AND (p.name IS NOT w.name OR p.lat IS NOT w.lat OR p.lng IS NOT w.lng
-                OR p.address IS NOT w.address OR p.url IS NOT w.url
-                OR p.cuisine IS NOT w.cuisine OR p.opening_hours IS NOT w.opening_hours)",
-    )
-    .bind(job)
-    .fetch_all(&mut *tx)
-    .await?;
-    for place in changed.iter().filter_map(found) {
-        upsert_place(&mut tx, &place, at).await?;
-    }
+    let rows =
+        "(SELECT * FROM world_places WHERE job = ?1 AND id NOT IN (SELECT id FROM osm_places))";
+    take_in_changes(&mut tx, rows, Some(job), at).await?;
     tx.commit().await
+}
+
+/// Saves again the places among `rows` (a table or subquery of copy rows, which may use
+/// `?1` for `job`) whose saved version differs in anything users see, so they show their new
+/// cuisine and countries. Places users added keep theirs.
+async fn take_in_changes(
+    tx: &mut sqlx::SqliteConnection,
+    rows: &str,
+    job: Option<&str>,
+    at: i64,
+) -> sqlx::Result<()> {
+    let sql = format!(
+        "SELECT c.* FROM {rows} c JOIN places p ON p.id = c.id
+         WHERE p.added_by IS NULL
+           AND (p.name IS NOT c.name OR p.lat IS NOT c.lat OR p.lng IS NOT c.lng
+                OR p.address IS NOT c.address OR p.url IS NOT c.url
+                OR p.cuisine IS NOT c.cuisine OR p.opening_hours IS NOT c.opening_hours)"
+    );
+    let mut query = sqlx::query(&sql);
+    if let Some(job) = job {
+        query = query.bind(job);
+    }
+    let changed = query.fetch_all(&mut *tx).await?;
+    for place in changed.iter().filter_map(found) {
+        upsert_place(&mut *tx, &place, at).await?;
+    }
+    Ok(())
 }
 
 /// Saves a place in the local copy of OpenStreetMap, so the next area rebuild uses it.
