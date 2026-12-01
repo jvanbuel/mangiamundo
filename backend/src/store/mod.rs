@@ -14,7 +14,9 @@ mod visits;
 pub use adding::{add_place, set_osm_note, AddedPlace, NewPlace};
 pub use additions::{additions, mark_additions_seen, Addition, AdditionStatus};
 pub use areas::{areas_containing, areas_of_place, find_area, save_area, save_world, Area};
-pub use imported::{add_nearby, imported_in, refresh_place, replace_imported, Refreshed};
+pub use imported::{
+    add_nearby, imported_in, refresh_place, replace_imported, replace_world, Refreshed,
+};
 pub use places::{
     area_places, nearest, place, place_summary, report_closed, Hours, HoursStatus, PlaceView,
 };

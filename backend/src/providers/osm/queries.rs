@@ -1,6 +1,6 @@
 //! Overpass queries.
 
-use crate::catalog::CUISINES;
+use crate::catalog::{self, CUISINES};
 use crate::geo::Bbox;
 
 /// The kinds of place that count, as an Overpass tag filter.
@@ -43,18 +43,34 @@ pub(super) fn import_query(b: Bbox, timeout_secs: u64) -> String {
 /// cuisine. Only those: a country has far more pizza, burger and coffee places than the
 /// game counts, and the answer has to fit the server's memory.
 pub(super) fn country_query(code: &str, timeout_secs: u64) -> String {
-    // A value is one cuisine or a list ("thai;vietnamese"), mapped with spaces or underscores.
-    let tags = CUISINES
-        .iter()
-        .flat_map(|c| c.osm)
-        .map(|t| t.replace('_', "[_ ]"))
-        .collect::<Vec<_>>()
-        .join("|");
+    let tags = cuisine_filter(CUISINES.iter().flat_map(|c| c.osm));
     let code = code.to_uppercase();
     format!(
         "[out:json][timeout:{timeout_secs}][maxsize:536870912];\
          area[\"ISO3166-1\"=\"{code}\"][\"admin_level\"=\"2\"]->.country;\
-         nwr{AMENITIES}[\"cuisine\"~\"(^ *|[;,] *)({tags}) *([;,]|$)\",i][\"name\"](area.country);\
+         nwr{AMENITIES}{tags}[\"name\"](area.country);\
          out center tags;"
     )
+}
+
+/// Restaurants anywhere in the world serving one country's food, the first `limit` of them
+/// by id: a cuisine as common as Italian has far more than the server needs or could hold.
+/// The cuisine goes first, so Overpass starts from the far smaller set it picks out.
+pub(super) fn world_query(code: &str, timeout_secs: u64, limit: usize) -> String {
+    let tags = cuisine_filter(catalog::cuisine_tags(code).iter());
+    format!(
+        "[out:json][timeout:{timeout_secs}];\
+         nwr{tags}{AMENITIES}[\"name\"];\
+         out center tags {limit};"
+    )
+}
+
+/// A `cuisine` filter matching any of the tags. A value is one cuisine or a list
+/// ("thai;vietnamese"), mapped with spaces or underscores.
+fn cuisine_filter<'a>(tags: impl Iterator<Item = &'a &'static str>) -> String {
+    let tags = tags
+        .map(|t| t.replace('_', "[_ ]"))
+        .collect::<Vec<_>>()
+        .join("|");
+    format!("[\"cuisine\"~\"(^ *|[;,] *)({tags}) *([;,]|$)\",i]")
 }

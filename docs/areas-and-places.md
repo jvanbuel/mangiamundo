@@ -28,9 +28,19 @@ cached before that goes by the last part of its `detail`). A country:
   minutes and cached like any area. The load runs in a task of its own, so a client
   that gives up waiting doesn't cancel it and gets the result when it asks again.
 
-The world is every place the server knows: those in any cached area and in the local
-copy. It takes in places loaded since every hour. So it grows as people play; a
-global import is a follow-up.
+The world is every place the server knows: those in any cached area, in the local
+copy and in the world import. It takes in places loaded since every hour.
+
+The world import fills it in before anyone has played there: one Overpass query per
+national cuisine, worldwide, for the first 1,000 places serving it (by OSM id, so spread
+across the map rather than clustered). One query every `WORLD_IMPORT_GAP_MINUTES`
+(default 30, 0 turns it off) while any cuisine was last imported a week ago or more;
+after a failure it pauses an hour, doubling up to 16 hours. On a fresh server the
+first pass takes about three days. The places land in `world_places` and feed only the
+world and a country's nearest places (`/api/countries/{code}/nearest`), never a city or
+postal code, which the cap would leave incomplete. A common cuisine like Italian has far
+more than 1,000 places, so the world counts only those for it, and its nearest places
+far from any played area may be missing; the countries it lights up are all there.
 
 A country's and the world's places are listed nearest first, as a place an hour away
 isn't like one round the corner.

@@ -193,3 +193,48 @@ async fn the_world_holds_what_is_still_listed_somewhere() {
             .unwrap();
     assert_eq!(rows, 2);
 }
+
+#[tokio::test]
+async fn the_world_import_feeds_the_world_and_a_place_belongs_to_the_job_that_found_it_last() {
+    let db = connect("sqlite::memory:").await.unwrap();
+    let world = Area {
+        boundary: crate::providers::Boundary {
+            info: crate::areas::world_info(),
+            shape: Shape::rect(Bbox {
+                south: -90.0,
+                west: -180.0,
+                north: 90.0,
+                east: 180.0,
+            }),
+        },
+        provider: "osm".into(),
+        fetched_at: 1,
+    };
+    let both = [place("both", 13.75, 100.5, "thai;vietnamese")];
+    replace_world(&db, "PE", &[place("lima", -12.05, -77.04, "peruvian")])
+        .await
+        .unwrap();
+    replace_world(&db, "TH", &both).await.unwrap();
+    replace_world(&db, "VN", &both).await.unwrap();
+    assert_eq!(save_world(&db, &world).await.unwrap(), 2);
+    let peru: Vec<String> = sqlx::query_scalar(
+        "SELECT place_id FROM place_countries WHERE country = 'PE' ORDER BY place_id",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(peru, ["lima"], "saved as a place, with its countries");
+
+    // The Thai run no longer drops it: the Vietnamese one found it last.
+    replace_world(&db, "TH", &[]).await.unwrap();
+    assert_eq!(save_world(&db, &world).await.unwrap(), 2);
+    // Retagged Italian: the next Vietnamese run drops it, and it leaves the world.
+    replace_world(&db, "VN", &[]).await.unwrap();
+    assert_eq!(save_world(&db, &world).await.unwrap(), 1);
+
+    // Gone from OpenStreetMap: out of the import too, so the world doesn't bring it back.
+    refresh_place(&db, "lima", &crate::providers::Lookup::Gone, 2)
+        .await
+        .unwrap();
+    assert_eq!(save_world(&db, &world).await.unwrap(), 0);
+}

@@ -334,8 +334,9 @@ export interface paths {
         /**
          * The places serving a country's food nearest to a point, nearest first, whatever area
          *     they are in: for a country with nothing in the user's area, or to look further afield.
-         *     Places come from the cached areas and the daily import, so far-away places are known only
-         *     where somebody has played. An unknown country is a 404; one with no known place an empty list.
+         *     Places come from the cached areas, the daily import of Belgium and a weekly worldwide import
+         *     of up to 1,000 places per national cuisine, so for a common cuisine the nearest far-away
+         *     places may be missing. An unknown country is a 404; one with no known place an empty list.
          */
         get: operations["nearest"];
         put?: never;
@@ -357,7 +358,8 @@ export interface paths {
          * Countries available in the area, progress, badges, profile, events and monthly quests.
          *     The area can be a city or postal code, a whole country (`country-be`, which can take a
          *     few minutes to load the first time) or `world`: every place known so far, in the areas
-         *     anyone has played.
+         *     anyone has played and from a weekly worldwide import of up to 1,000 places per national
+         *     cuisine.
          */
         get: operations["discover"];
         put?: never;

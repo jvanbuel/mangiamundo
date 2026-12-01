@@ -2819,7 +2819,7 @@
             "token": []
           }
         ],
-        "summary": "The places serving a country's food nearest to a point, nearest first, whatever area\nthey are in: for a country with nothing in the user's area, or to look further afield.\nPlaces come from the cached areas and the daily import, so far-away places are known only\nwhere somebody has played. An unknown country is a 404; one with no known place an empty list.",
+        "summary": "The places serving a country's food nearest to a point, nearest first, whatever area\nthey are in: for a country with nothing in the user's area, or to look further afield.\nPlaces come from the cached areas, the daily import of Belgium and a weekly worldwide import\nof up to 1,000 places per national cuisine, so for a common cuisine the nearest far-away\nplaces may be missing. An unknown country is a 404; one with no known place an empty list.",
         "tags": [
           "game"
         ]
@@ -2875,7 +2875,7 @@
             "token": []
           }
         ],
-        "summary": "Countries available in the area, progress, badges, profile, events and monthly quests.\nThe area can be a city or postal code, a whole country (`country-be`, which can take a\nfew minutes to load the first time) or `world`: every place known so far, in the areas\nanyone has played.",
+        "summary": "Countries available in the area, progress, badges, profile, events and monthly quests.\nThe area can be a city or postal code, a whole country (`country-be`, which can take a\nfew minutes to load the first time) or `world`: every place known so far, in the areas\nanyone has played and from a weekly worldwide import of up to 1,000 places per national\ncuisine.",
         "tags": [
           "game"
         ]

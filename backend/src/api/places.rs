@@ -204,8 +204,9 @@ pub(super) struct NearestQuery {
 
 /// The places serving a country's food nearest to a point, nearest first, whatever area
 /// they are in: for a country with nothing in the user's area, or to look further afield.
-/// Places come from the cached areas and the daily import, so far-away places are known only
-/// where somebody has played. An unknown country is a 404; one with no known place an empty list.
+/// Places come from the cached areas, the daily import of Belgium and a weekly worldwide import
+/// of up to 1,000 places per national cuisine, so for a common cuisine the nearest far-away
+/// places may be missing. An unknown country is a 404; one with no known place an empty list.
 #[utoipa::path(
     get, path = "/api/countries/{code}/nearest", tag = "game",
     params(("code" = String, Path, description = "ISO 3166-1 alpha-2, as in `/api/countries`."), NearestQuery),

@@ -19,8 +19,16 @@ async fn main() -> anyhow::Result<()> {
             .build()?;
         tokio::spawn(osm::run_imports(
             db.clone(),
-            osm::Overpass::new(http, config.overpass_urls.clone()),
+            osm::Overpass::new(http.clone(), config.overpass_urls.clone()),
         ));
+        // The rest of the world comes slowly, one national cuisine at a time.
+        if config.world_import_gap_secs > 0 {
+            tokio::spawn(osm::run_world_imports(
+                db.clone(),
+                osm::Overpass::new(http, config.overpass_urls.clone()),
+                std::time::Duration::from_secs(config.world_import_gap_secs),
+            ));
+        }
         places = Arc::new(osm::WithImport::new(db.clone(), places));
         // Nominatim answers one request per second for everyone, so ask it as little as possible.
         areas = Arc::new(CachedDirectory::new(db.clone(), areas, limits.clone()));

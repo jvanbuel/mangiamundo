@@ -40,6 +40,38 @@ pub async fn replace_imported(
     Ok(matched)
 }
 
+/// Replaces the places one job of the world import found (the places serving one country's
+/// food). A place another job finds too, like a `thai;vietnamese` one, belongs to whichever
+/// found it last; once no job finds it, the one it belongs to drops it on its next run.
+pub async fn replace_world(db: &SqlitePool, job: &str, places: &[FoundPlace]) -> sqlx::Result<()> {
+    let mut tx = db.begin().await?;
+    sqlx::query("DELETE FROM world_places WHERE job = ?")
+        .bind(job)
+        .execute(&mut *tx)
+        .await?;
+    for place in places {
+        let Some(cuisine) = &place.cuisine else {
+            continue;
+        };
+        sqlx::query(
+            "INSERT OR REPLACE INTO world_places (id, job, name, lat, lng, address, url, cuisine, opening_hours)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(&place.id)
+        .bind(job)
+        .bind(&place.name)
+        .bind(place.lat)
+        .bind(place.lng)
+        .bind(&place.address)
+        .bind(&place.url)
+        .bind(cuisine)
+        .bind(&place.opening_hours)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await
+}
+
 /// Saves a place in the local copy of OpenStreetMap, so the next area rebuild uses it.
 pub(super) async fn keep_imported(
     tx: &mut sqlx::SqliteConnection,
@@ -129,10 +161,12 @@ pub async fn refresh_place(
                 .bind(id)
                 .execute(&mut *tx)
                 .await?;
-            sqlx::query("DELETE FROM osm_places WHERE id = ?")
-                .bind(id)
-                .execute(&mut *tx)
-                .await?;
+            for table in ["osm_places", "world_places"] {
+                sqlx::query(&format!("DELETE FROM {table} WHERE id = ?"))
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await?;
+            }
             Refreshed::Gone
         }
         Lookup::Found(place) => {
@@ -197,7 +231,7 @@ pub async fn add_nearby(
     Ok((new, matched))
 }
 
-/// An `osm_places` row, or `None` when its cuisine maps to no country.
+/// An `osm_places` or `world_places` row, or `None` when its cuisine maps to no country.
 pub(super) fn found(r: &sqlx::sqlite::SqliteRow) -> Option<FoundPlace> {
     let cuisine: String = r.get("cuisine");
     let countries = catalog::countries_for_cuisine_tag(&cuisine);

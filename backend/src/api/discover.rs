@@ -65,7 +65,8 @@ pub(super) struct Discover {
 /// Countries available in the area, progress, badges, profile, events and monthly quests.
 /// The area can be a city or postal code, a whole country (`country-be`, which can take a
 /// few minutes to load the first time) or `world`: every place known so far, in the areas
-/// anyone has played.
+/// anyone has played and from a weekly worldwide import of up to 1,000 places per national
+/// cuisine.
 #[utoipa::path(
     get, path = "/api/discover", tag = "game",
     params(AreaQuery),
