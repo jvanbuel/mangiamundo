@@ -87,6 +87,7 @@ async fn the_nearest_places_come_from_the_world_import_too_each_once() {
             place("paris", 48.86, 2.35, "Peruvian"),
             brussels,
         ],
+        1,
     )
     .await
     .unwrap();

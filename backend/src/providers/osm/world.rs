@@ -2,6 +2,7 @@
 //! world area and the nearest places of a country. One slow query per cuisine, spaced far
 //! apart and refreshed weekly, so the public servers barely notice.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use sqlx::SqlitePool;
@@ -23,6 +24,9 @@ const REFRESH_EVERY_SECS: i64 = 7 * 86_400;
 const PAUSE: Duration = Duration::from_hours(1);
 const MAX_PAUSE: Duration = Duration::from_hours(16);
 const TIMEOUT_SECS: u64 = 300;
+/// How long a cuisine whose import failed waits, while the others go ahead: one too heavy
+/// for the servers mustn't hold up the rest.
+const DEFER_SECS: i64 = 86_400;
 
 /// When a cuisine was last imported, by its country's code.
 fn imported_at_key(code: &str) -> String {
@@ -30,10 +34,18 @@ fn imported_at_key(code: &str) -> String {
 }
 
 /// The cuisine to import next, by its country's code: one never imported, else the one
-/// imported longest ago, once that is a week ago. `None` while every one is fresh.
-pub async fn due(db: &SqlitePool, now: i64) -> sqlx::Result<Option<&'static str>> {
+/// imported longest ago, once that is a week ago, leaving out those `waiting` (after a
+/// failure). `None` while every one is fresh or waiting.
+pub async fn due(
+    db: &SqlitePool,
+    now: i64,
+    waiting: impl Fn(&str) -> bool,
+) -> sqlx::Result<Option<&'static str>> {
     let mut next: Option<(i64, &'static str)> = None;
     for cuisine in CUISINES {
+        if waiting(cuisine.country) {
+            continue;
+        }
         let at = store::setting(db, &imported_at_key(cuisine.country))
             .await?
             .and_then(|v| v.parse::<i64>().ok())
@@ -61,15 +73,17 @@ pub async fn import_world(
             places,
         )
         .await?;
-    store::replace_world(db, code, &found).await?;
+    store::replace_world(db, code, &found, store::now()).await?;
     store::set_setting(db, &imported_at_key(code), &store::now().to_string()).await?;
     Ok(found.len())
 }
 
-/// Imports one cuisine every `gap` while any is due, and pauses on a failure. Runs for the
-/// life of the server. Starts with a wait, so frequent restarts don't add queries.
+/// Imports one cuisine every `gap` while any is due, and pauses on a failure. A cuisine that
+/// failed waits a day while the others go ahead. Runs for the life of the server. Starts
+/// with a wait, so frequent restarts don't add queries.
 pub async fn run_world_imports(db: SqlitePool, overpass: Overpass, gap: Duration) {
     let mut failures = 0;
+    let mut deferred = HashMap::new();
     loop {
         let wait = if failures == 0 {
             gap
@@ -77,15 +91,24 @@ pub async fn run_world_imports(db: SqlitePool, overpass: Overpass, gap: Duration
             (PAUSE * 2u32.pow(failures - 1)).min(MAX_PAUSE)
         };
         tokio::time::sleep(wait).await;
-        let result = match due(&db, store::now()).await {
-            Ok(Some(code)) => import_world(&db, &overpass, code).await.map(|count| {
-                tracing::info!(
-                    code,
-                    count,
-                    capped = count >= WORLD_LIMIT,
-                    "world import finished"
-                );
-            }),
+        let now = store::now();
+        deferred.retain(|_, until| now < *until);
+        let result = match due(&db, now, |code| deferred.contains_key(code)).await {
+            Ok(Some(code)) => match import_world(&db, &overpass, code).await {
+                Ok(count) => {
+                    tracing::info!(
+                        code,
+                        count,
+                        capped = count >= WORLD_LIMIT,
+                        "world import finished"
+                    );
+                    Ok(())
+                }
+                Err(error) => {
+                    deferred.insert(code, now + DEFER_SECS);
+                    Err(error.context(format!("cuisine of {code}")))
+                }
+            },
             Ok(None) => Ok(()),
             Err(error) => Err(error.into()),
         };

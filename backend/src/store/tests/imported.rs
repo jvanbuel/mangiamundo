@@ -211,11 +211,11 @@ async fn the_world_import_feeds_the_world_and_a_place_belongs_to_the_job_that_fo
         fetched_at: 1,
     };
     let both = [place("both", 13.75, 100.5, "thai;vietnamese")];
-    replace_world(&db, "PE", &[place("lima", -12.05, -77.04, "peruvian")])
+    replace_world(&db, "PE", &[place("lima", -12.05, -77.04, "peruvian")], 1)
         .await
         .unwrap();
-    replace_world(&db, "TH", &both).await.unwrap();
-    replace_world(&db, "VN", &both).await.unwrap();
+    replace_world(&db, "TH", &both, 1).await.unwrap();
+    replace_world(&db, "VN", &both, 1).await.unwrap();
     assert_eq!(save_world(&db, &world).await.unwrap(), 2);
     let peru: Vec<String> = sqlx::query_scalar(
         "SELECT place_id FROM place_countries WHERE country = 'PE' ORDER BY place_id",
@@ -226,10 +226,10 @@ async fn the_world_import_feeds_the_world_and_a_place_belongs_to_the_job_that_fo
     assert_eq!(peru, ["lima"], "saved as a place, with its countries");
 
     // The Thai run no longer drops it: the Vietnamese one found it last.
-    replace_world(&db, "TH", &[]).await.unwrap();
+    replace_world(&db, "TH", &[], 1).await.unwrap();
     assert_eq!(save_world(&db, &world).await.unwrap(), 2);
     // Retagged Italian: the next Vietnamese run drops it, and it leaves the world.
-    replace_world(&db, "VN", &[]).await.unwrap();
+    replace_world(&db, "VN", &[], 1).await.unwrap();
     assert_eq!(save_world(&db, &world).await.unwrap(), 1);
 
     // Gone from OpenStreetMap: out of the import too, so the world doesn't bring it back.
@@ -237,4 +237,28 @@ async fn the_world_import_feeds_the_world_and_a_place_belongs_to_the_job_that_fo
         .await
         .unwrap();
     assert_eq!(save_world(&db, &world).await.unwrap(), 0);
+}
+
+#[tokio::test]
+async fn a_saved_place_takes_in_its_new_cuisine_from_the_world_import() {
+    let db = connect("sqlite::memory:").await.unwrap();
+    replace_world(&db, "TH", &[place("saigon", 10.78, 106.7, "thai")], 1)
+        .await
+        .unwrap();
+    // Saved as a place, as the world or a nearest list does.
+    nearest(&db, "TH", None, (10.78, 106.7), 5).await.unwrap();
+    replace_world(&db, "VN", &[place("saigon", 10.78, 106.7, "vietnamese")], 2)
+        .await
+        .unwrap();
+    let countries: Vec<String> =
+        sqlx::query_scalar("SELECT country FROM place_countries WHERE place_id = 'saigon'")
+            .fetch_all(&db)
+            .await
+            .unwrap();
+    assert_eq!(countries, ["VN"]);
+    let cuisine: String = sqlx::query_scalar("SELECT cuisine FROM places WHERE id = 'saigon'")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(cuisine, "vietnamese");
 }

@@ -43,7 +43,16 @@ pub async fn replace_imported(
 /// Replaces the places one job of the world import found (the places serving one country's
 /// food). A place another job finds too, like a `thai;vietnamese` one, belongs to whichever
 /// found it last; once no job finds it, the one it belongs to drops it on its next run.
-pub async fn replace_world(db: &SqlitePool, job: &str, places: &[FoundPlace]) -> sqlx::Result<()> {
+///
+/// Places already saved take in what changed, so a retagged place moves to its new
+/// countries in the world and in nearest lists. Not one in the local copy of Belgium: that
+/// is refreshed daily, so it is the newer of the two.
+pub async fn replace_world(
+    db: &SqlitePool,
+    job: &str,
+    places: &[FoundPlace],
+    at: i64,
+) -> sqlx::Result<()> {
     let mut tx = db.begin().await?;
     sqlx::query("DELETE FROM world_places WHERE job = ?")
         .bind(job)
@@ -68,6 +77,20 @@ pub async fn replace_world(db: &SqlitePool, job: &str, places: &[FoundPlace]) ->
         .bind(&place.opening_hours)
         .execute(&mut *tx)
         .await?;
+    }
+    let changed = sqlx::query(
+        "SELECT w.* FROM world_places w JOIN places p ON p.id = w.id
+         WHERE w.job = ? AND p.added_by IS NULL
+           AND w.id NOT IN (SELECT id FROM osm_places)
+           AND (p.name IS NOT w.name OR p.lat IS NOT w.lat OR p.lng IS NOT w.lng
+                OR p.address IS NOT w.address OR p.url IS NOT w.url
+                OR p.cuisine IS NOT w.cuisine OR p.opening_hours IS NOT w.opening_hours)",
+    )
+    .bind(job)
+    .fetch_all(&mut *tx)
+    .await?;
+    for place in changed.iter().filter_map(found) {
+        upsert_place(&mut tx, &place, at).await?;
     }
     tx.commit().await
 }

@@ -24,12 +24,20 @@ async fn cuisines_never_imported_go_first_then_the_oldest_once_a_week_old() {
         .execute(&db)
         .await
         .unwrap();
-    assert_eq!(due(&db, now).await.unwrap(), Some("PE"));
+    assert_eq!(due(&db, now, |_| false).await.unwrap(), Some("PE"));
+    // Peru failed and waits: Thailand goes ahead.
+    assert_eq!(due(&db, now, |c| c == "PE").await.unwrap(), Some("TH"));
     store::set_setting(&db, "world_import_at:PE", &now.to_string())
         .await
         .unwrap();
-    assert_eq!(due(&db, now).await.unwrap(), Some("TH"));
-    assert_eq!(due(&db, now - 1).await.unwrap(), None, "not quite a week");
+    assert_eq!(due(&db, now, |_| false).await.unwrap(), Some("TH"));
+    assert_eq!(
+        due(&db, now - 1, |_| false).await.unwrap(),
+        None,
+        "not quite a week"
+    );
+    // Thailand failed and waits: nothing else is due.
+    assert_eq!(due(&db, now, |c| c == "TH").await.unwrap(), None);
 }
 
 #[tokio::test]
