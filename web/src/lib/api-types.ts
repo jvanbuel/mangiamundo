@@ -1176,6 +1176,28 @@ export interface components {
             /** Format: double */
             lng: number;
         };
+        /** @description One thing a level unlocks. */
+        LevelReward: {
+            description: string;
+            /**
+             * @description Stable within its kind: clients store a theme's id, and send a card style's id
+             *     when sharing.
+             */
+            id: string;
+            kind: components["schemas"]["LevelRewardKind"];
+            /**
+             * Format: int32
+             * @description The level that unlocks it.
+             */
+            level: number;
+            name: string;
+            unlocked: boolean;
+        };
+        /**
+         * @description What a reward is.
+         * @enum {string}
+         */
+        LevelRewardKind: "title" | "theme" | "card";
         LinkCode: {
             /** @description `XXXX-XXXX`, to enter on the other device. It works once. */
             code: string;
@@ -1283,12 +1305,16 @@ export interface components {
             level_xp: number;
             /** Format: int32 */
             next_level_xp: number;
+            /** @description Everything levels unlock, in level order, with what this level has unlocked. */
+            rewards: components["schemas"]["LevelReward"][];
             /**
              * Format: int32
              * @description Months in a row with at least one check-in, up to this one. A month without one yet
              *     doesn't break it until the month is over.
              */
             streak: number;
+            /** @description The title of the level, from [`rewards`](super::rewards). */
+            title: string;
             /** Format: int32 */
             visits: number;
             /** Format: int32 */
@@ -2635,11 +2661,13 @@ export interface operations {
             query: {
                 /** @description An area id from `/api/areas` or `/api/areas/locate`. */
                 area: string;
-                /**
-                 * @description The user's IANA time zone (e.g. `Asia/Tokyo`), which decides which day "today"
-                 *     is for event and celebration dates. UTC when missing or unknown.
-                 */
+                /** @description The user's IANA time zone, as for `/api/discover`. */
                 tz?: string;
+                /**
+                 * @description A card style the user's level unlocked: the `id` of a `card` reward in the
+                 *     profile's `rewards`. Missing keeps the page's style, classic at first.
+                 */
+                style?: string;
             };
             header?: never;
             path?: never;

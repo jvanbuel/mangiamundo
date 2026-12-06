@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import '#lib/palettes.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();

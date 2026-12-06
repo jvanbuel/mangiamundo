@@ -53,7 +53,7 @@ class CoreTest {
         assertEquals(2, visit.unlocked[2].level)
         val catalog = json.decodeFromString<Catalog>(fixture("countries"))
         assertEquals("🇦🇿 Azerbaijan: gold. 2 more for diamond.", visit.unlocked[0].announcement(catalog))
-        assertEquals("Level 2. 175 XP so far.", visit.unlocked[2].announcement(catalog))
+        assertEquals("Level 2: Snack Scout. Unlocked the Night Market map theme.", visit.unlocked[2].announcement(catalog))
         val removed = json.decodeFromString<VisitRemoved>(fixture("visit-removed"))
         assertTrue(removed.visits.isEmpty())
         assertEquals(1, removed.progress?.placesVisited)
