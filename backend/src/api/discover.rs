@@ -40,6 +40,9 @@ struct AreaView {
     #[serde(flatten)]
     info: AreaInfo,
     fetched_at: i64,
+    /// The areas around it to widen the game to, narrowest first: a city's or postal
+    /// code's country (when known) and the world; a country's world; nothing for the world.
+    wider: Vec<AreaInfo>,
 }
 
 impl From<&Area> for AreaView {
@@ -47,6 +50,7 @@ impl From<&Area> for AreaView {
         AreaView {
             info: area.boundary.info.clone(),
             fetched_at: area.fetched_at,
+            wider: areas::wider(&area.boundary.info),
         }
     }
 }
@@ -59,6 +63,10 @@ pub(super) struct Discover {
 }
 
 /// Countries available in the area, progress, badges, profile, events and monthly quests.
+/// The area can be a city or postal code, a whole country (`country-be`, which can take a
+/// few minutes to load the first time) or `world`: every place known so far, in the areas
+/// anyone has played and from a weekly worldwide import of up to 1,000 places per national
+/// cuisine.
 #[utoipa::path(
     get, path = "/api/discover", tag = "game",
     params(AreaQuery),

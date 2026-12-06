@@ -3,11 +3,10 @@
 	import Navigation from '@lucide/svelte/icons/navigation';
 	import Settings from '@lucide/svelte/icons/settings';
 	import LogIn from '@lucide/svelte/icons/log-in';
-	import { app } from './state.svelte';
+	import ScopeSwitch from './ScopeSwitch.svelte';
+	import { app, homeOf } from './state.svelte';
 
-	let { place, pickerOpen = $bindable(), settingsOpen = $bindable() }: {
-		/** The area's name. */
-		place: string | null;
+	let { pickerOpen = $bindable(), settingsOpen = $bindable() }: {
 		pickerOpen: boolean;
 		settingsOpen: boolean;
 	} = $props();
@@ -56,10 +55,11 @@
 	{#if app.location}
 		<button class="where" aria-expanded={pickerOpen} onclick={() => { pickerOpen = !pickerOpen; settingsOpen = false; }}>
 			{#if app.location.source === 'gps'}<Navigation size={15} strokeWidth={2.5} aria-hidden="true" />{:else}<MapPin size={15} strokeWidth={2.5} aria-hidden="true" />{/if}
-			<span class="name">{place}</span>
-			{#if app.location.area.kind === 'postal_code'}<span class="muted">· postal code</span>{/if}
+			<span class="name">{homeOf(app.location).name}</span>
+			{#if homeOf(app.location).kind === 'postal_code'}<span class="muted">· postal code</span>{/if}
 			<span class="change">{pickerOpen ? 'Close' : 'Change'}</span>
 		</button>
+		<ScopeSwitch />
 	{/if}
 </header>
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { app } from './state.svelte';
+	import { app, homeOf } from './state.svelte';
 	import type { Area } from './types';
 
 	/** Switches to the city or the postal code found at the GPS position. */
@@ -10,8 +10,8 @@
 	<div class="options" role="group" aria-label="Area around you">
 		{#each app.location.options as option (option.id)}
 			<button
-				class:on={app.location.area.id === option.id}
-				aria-pressed={app.location.area.id === option.id}
+				class:on={homeOf(app.location).id === option.id}
+				aria-pressed={homeOf(app.location).id === option.id}
 				onclick={() => onpick(option)}
 			>
 				<span>{option.kind === 'city' ? `All of ${option.name}` : `Only ${option.name}`}</span>

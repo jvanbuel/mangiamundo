@@ -148,8 +148,9 @@ fn with_latest_visit(r: &sqlx::sqlite::SqliteRow) -> PlaceView {
 
 /// The `limit` places serving a country's food nearest to a point, nearest first, whatever
 /// area they are in, each with the user's latest visit and `distance_m` filled in. Places
-/// come from the cached areas and from the local copy of OpenStreetMap; one only in the
-/// copy is saved as a place first, so it can be opened and checked in at like any other.
+/// come from the cached areas, the local copy of OpenStreetMap and the world import; one
+/// only in a copy is saved as a place first, so it can be opened and checked in at like any
+/// other.
 pub async fn nearest(
     db: &SqlitePool,
     country: &str,
@@ -161,14 +162,15 @@ pub async fn nearest(
     // saves in between would be in neither read. IMMEDIATE takes the write lock up front,
     // so the saves can't fail on a snapshot that went stale.
     let mut tx = db.begin_with("BEGIN IMMEDIATE").await?;
-    // Listed: in a cached area or in the copy. A place gone from OpenStreetMap left both.
+    // Listed: in a cached area or in a copy. A place gone from OpenStreetMap left them all.
     let sql = format!(
         "SELECT {PLACE_COLUMNS}, v.id AS visit_id, v.visited_at, v.verified
          FROM places p
          {LATEST_VISIT}
          WHERE EXISTS (SELECT 1 FROM place_countries WHERE place_id = p.id AND country = ?2)
            AND (EXISTS (SELECT 1 FROM area_places WHERE place_id = p.id)
-                OR EXISTS (SELECT 1 FROM osm_places WHERE id = p.id))
+                OR EXISTS (SELECT 1 FROM osm_places WHERE id = p.id)
+                OR EXISTS (SELECT 1 FROM world_places WHERE id = p.id))
            AND {visible}",
         visible = visible()
     );
@@ -181,13 +183,21 @@ pub async fn nearest(
         .iter()
         .map(|r| Nearby::Listed(with_latest_visit(r)))
         .collect();
-    // The copy keeps raw `cuisine` values, so match their tags loosely here and exactly below.
+    // The copies keep raw `cuisine` values, so match their tags loosely here and exactly
+    // below. A place in both goes by the local copy, which is refreshed daily, even when only
+    // the world import's row would match.
     let tags = catalog::cuisine_tags(country);
-    if !tags.is_empty() {
+    let sources = [
+        "osm_places",
+        "(SELECT * FROM world_places WHERE id NOT IN (SELECT id FROM osm_places))",
+    ];
+    for rows in sources {
+        if tags.is_empty() {
+            break;
+        }
         let like = vec!["lower(replace(cuisine, ' ', '_')) LIKE ?"; tags.len()].join(" OR ");
-        let sql = format!(
-            "SELECT * FROM osm_places WHERE id NOT IN (SELECT id FROM places) AND ({like})"
-        );
+        let sql =
+            format!("SELECT * FROM {rows} WHERE id NOT IN (SELECT id FROM places) AND ({like})");
         let mut query = sqlx::query(&sql);
         for tag in tags {
             query = query.bind(format!("%{tag}%"));
@@ -243,7 +253,7 @@ pub async fn nearest(
 /// A candidate for [`nearest`].
 enum Nearby {
     Listed(PlaceView),
-    /// Only in the local copy of OpenStreetMap so far.
+    /// Only in the local copy of OpenStreetMap or the world import so far.
     Imported(FoundPlace),
 }
 

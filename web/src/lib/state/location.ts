@@ -27,12 +27,18 @@ function optionsOf(located: Located): Area[] {
 	return [located.city, located.postal_code].filter((a): a is Area => a !== null);
 }
 
+/** The city or postal code of a location, also while it is widened. */
+export function homeOf(location: Location): Area {
+	return location.home ?? location.area;
+}
+
 export async function setLocation(location: Location) {
 	// The area being left counts too, so a location saved before recents existed is kept.
-	const left = app.location ? remembering(app.location.area, app.recents) : app.recents;
+	// Recents are cities and postal codes: a country or the world is a widening of one.
+	const left = app.location ? remembering(homeOf(app.location), app.recents) : app.recents;
 	app.location = location;
 	forgetSpins();
-	saveRecents(remembering(location.area, left));
+	saveRecents(remembering(homeOf(location), left));
 	app.selected = null;
 	app.places = [];
 	// The old area's countries must not show while the new area loads.
@@ -72,7 +78,29 @@ export async function switchArea(area: Area) {
 	const current = app.location;
 	if (!current || current.area.id === area.id) return;
 	if (app.placeId) closePlace();
-	await setLocation({ ...current, area });
+	await setLocation({ ...current, area, home: undefined, wider: undefined });
+}
+
+/** What the game can be played on, narrowest first: here (the city or postal code), its
+ * country and the world. Empty until the server said what lies around here. */
+export function scopes(): Area[] {
+	const location = app.location;
+	if (!location) return [];
+	const home = homeOf(location);
+	const wider = location.wider ?? (app.discover?.area.id === home.id ? app.discover.area.wider : []);
+	return wider.length ? [home, ...wider] : [];
+}
+
+/** Plays one of the [scopes]: widens the game to the country or the world, or back to here. */
+export async function widen(area: Area) {
+	const current = app.location;
+	if (!current || current.area.id === area.id) return;
+	const home = homeOf(current);
+	// Read before the new area clears what discover said about here.
+	const wider = current.wider ?? scopes().slice(1);
+	if (app.placeId) closePlace();
+	if (area.id === home.id) await setLocation({ ...current, area: home, home: undefined, wider: undefined });
+	else await setLocation({ ...current, area, home, wider });
 }
 
 /** Where the user is, when known recently: distances and check-ins are measured from it. */
@@ -118,15 +146,18 @@ export async function locate(quiet = false) {
 			Math.abs(previous.lat - coords.latitude) > 0.01 ||
 			Math.abs(previous.lng - coords.longitude) > 0.01;
 		// Background refreshes skip small moves; an explicit request always looks the area up,
-		// since a short walk can cross a postal-code boundary.
-		if (quiet && !moved) return;
+		// since a short walk can cross a postal-code boundary. A game widened to a country or
+		// the world is left alone in the background.
+		if (quiet && (!moved || previous?.home)) return;
 		// A background move leaves open details alone: a place doesn't depend on the area.
 		if (!quiet && app.placeId) closePlace();
 		const located = await api.locateArea(coords.latitude, coords.longitude);
+		// A quiet lookup doesn't replace an area chosen while it ran.
+		if (quiet && app.location?.area.id !== previous?.area.id) return;
 		// The city by default; someone who narrowed to their postal code keeps that. Read the
 		// selection now: it may have changed while the lookup ran.
 		const current = app.location;
-		const keepPostalCode = current?.source === 'gps' && current.area.kind === 'postal_code';
+		const keepPostalCode = current?.source === 'gps' && homeOf(current).kind === 'postal_code';
 		const area = (keepPostalCode && located.postal_code) || located.city || located.postal_code;
 		if (!area) throw new Error('No city or postal code found here. Search for your city instead.');
 		await setLocation({

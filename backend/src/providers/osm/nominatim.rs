@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::results::{area_info, photon_areas, results, text, CITY_TYPES};
 use crate::geo::Shape;
-use crate::providers::{AreaDirectory, AreaInfo, Boundary, Located, Refused};
+use crate::providers::{AreaDirectory, AreaInfo, AreaKind, Boundary, Located, Refused};
 
 /// Nominatim's usage policy allows one request per second.
 const NOMINATIM_INTERVAL: Duration = Duration::from_secs(1);
@@ -67,6 +67,34 @@ impl Nominatim {
         Ok(response)
     }
 
+    /// A country's outline, by its code. Coarser than a city's: it only has to tell which
+    /// side of a border a place is on.
+    async fn country(&self, code: &str) -> anyhow::Result<Option<Boundary>> {
+        if code.len() != 2 || !code.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return Ok(None);
+        }
+        let found = self
+            .get(
+                "search",
+                &[
+                    ("country", code),
+                    ("featureType", "country"),
+                    ("limit", "1"),
+                    ("polygon_geojson", "1"),
+                    ("polygon_threshold", "0.001"),
+                ],
+            )
+            .await?;
+        let boundary = results(&found).find_map(|r| {
+            let info = area_info(r).filter(|a| a.kind == AreaKind::Country)?;
+            Some(Boundary {
+                info,
+                shape: Shape::from_geojson(r.get("geojson")?)?,
+            })
+        });
+        Ok(boundary)
+    }
+
     /// Structured search for one kind of area around a point; the one containing the point wins.
     async fn containing(
         &self,
@@ -85,7 +113,7 @@ impl Nominatim {
             )
             .await?;
         let area = results(&found).find_map(|r| {
-            let info = area_info(r)?;
+            let info = area_info(r).filter(|a| a.kind != AreaKind::Country)?;
             Shape::from_geojson(r.get("geojson")?)?
                 .contains(lat, lng)
                 .then_some(info)
@@ -98,7 +126,11 @@ impl Nominatim {
 impl AreaDirectory for Nominatim {
     async fn search(&self, query: &str) -> anyhow::Result<Vec<AreaInfo>> {
         let found = self.get("search", &[("q", query), ("limit", "10")]).await?;
-        let areas: Vec<AreaInfo> = results(&found).filter_map(area_info).collect();
+        // Countries are offered by the API, and only those served whole.
+        let areas: Vec<AreaInfo> = results(&found)
+            .filter_map(area_info)
+            .filter(|a| a.kind != AreaKind::Country)
+            .collect();
         if !areas.is_empty() {
             return Ok(areas);
         }
@@ -157,6 +189,9 @@ impl AreaDirectory for Nominatim {
     }
 
     async fn boundary(&self, id: &str) -> anyhow::Result<Option<Boundary>> {
+        if let Some(code) = id.strip_prefix("country-") {
+            return self.country(code).await;
+        }
         let Some(relation) = id
             .strip_prefix("osm-relation-")
             .filter(|n| n.bytes().all(|b| b.is_ascii_digit()) && !n.is_empty())

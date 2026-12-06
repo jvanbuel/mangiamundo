@@ -143,3 +143,35 @@ async fn nominatim_finds_leuven_and_its_postal_codes() {
         "Belgium is not a city"
     );
 }
+
+#[test]
+fn belgium_is_a_country_the_local_copy_covers() {
+    let found = serde_json::json!({"osm_type": "relation", "osm_id": 52_411, "category": "boundary",
+        "type": "administrative", "addresstype": "country", "name": "Belgium / België / Belgique",
+        "lat": "50.6402809", "lon": "4.6667145",
+        "address": {"country": "Belgium", "country_code": "be"}});
+    let belgium = area_info(&found).unwrap();
+    assert_eq!(belgium.kind, AreaKind::Country);
+    assert_eq!(belgium.name, "Belgium");
+    assert_eq!(belgium.detail, None);
+    assert_eq!(belgium.country.as_deref(), Some("BE"));
+    // Belgium's outline as Nominatim gives it, out at sea included.
+    assert!(covered(Bbox {
+        south: 49.496_982_1,
+        west: 2.388_913_7,
+        north: 51.550_781,
+        east: 6.408_097,
+    }));
+}
+
+#[test]
+fn a_country_is_asked_for_its_national_cuisines_by_its_code() {
+    let q = country_query("be", 300);
+    assert!(
+        q.contains("area[\"ISO3166-1\"=\"BE\"][\"admin_level\"=\"2\"]"),
+        "{q}"
+    );
+    assert!(q.contains("|sri[_ ]lankan|"), "{q}");
+    assert!(q.contains(",i][\"name\"](area.country)"), "{q}");
+    assert!(!q.contains("|pizza|"), "{q}");
+}

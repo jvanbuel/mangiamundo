@@ -1,6 +1,6 @@
 //! Offline provider with made-up restaurants in a few cities, each split into two
-//! made-up postal codes. Useful for development and tests: the same area always yields
-//! the same places, and nothing leaves the machine.
+//! made-up postal codes. A country is its cities. Useful for development
+//! and tests: the same area always yields the same places, and nothing leaves the machine.
 
 use async_trait::async_trait;
 
@@ -14,6 +14,13 @@ use cities::{city_of, City, CITIES};
 
 pub struct Demo;
 
+/// The cities of a country, by its area id (`country-be`).
+fn cities_in(id: &str) -> Option<Vec<&'static City>> {
+    let code = id.strip_prefix("country-")?.to_uppercase();
+    let cities: Vec<_> = CITIES.iter().filter(|c| c.code() == Some(&code)).collect();
+    (!cities.is_empty()).then_some(cities)
+}
+
 #[async_trait]
 impl PlacesProvider for Demo {
     fn name(&self) -> &'static str {
@@ -25,6 +32,9 @@ impl PlacesProvider for Demo {
         area: &Boundary,
         _on_next_server: &(dyn Fn() + Send + Sync),
     ) -> anyhow::Result<Vec<FoundPlace>> {
+        if let Some(cities) = cities_in(&area.info.id) {
+            return Ok(cities.into_iter().flat_map(City::places).collect());
+        }
         let Some(city) = city_of(&area.info.id) else {
             return Ok(Vec::new());
         };
@@ -72,6 +82,26 @@ impl AreaDirectory for Demo {
     }
 
     async fn boundary(&self, id: &str) -> anyhow::Result<Option<Boundary>> {
+        if let Some(cities) = cities_in(id) {
+            let shape = Shape(
+                cities
+                    .iter()
+                    .flat_map(|c| Shape::rect(c.bbox()).0)
+                    .collect(),
+            );
+            let first = cities[0];
+            // Named and centred by `areas::resolve`, from the catalog.
+            let info = AreaInfo {
+                id: id.into(),
+                name: first.country.into(),
+                kind: super::AreaKind::Country,
+                detail: None,
+                country: first.code().map(str::to_string),
+                lat: first.lat,
+                lng: first.lng,
+            };
+            return Ok(Some(Boundary { info, shape }));
+        }
         Ok(city_of(id).and_then(|c| c.boundaries().into_iter().find(|b| b.info.id == id)))
     }
 }
@@ -97,6 +127,23 @@ mod tests {
             "same ids in the city and its postal codes"
         );
         assert!(Demo.boundary("demo-nowhere").await.unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn belgium_is_its_four_cities() {
+        let belgium = Demo.boundary("country-be").await.unwrap().unwrap();
+        assert!(Demo.boundary("country-zz").await.unwrap().is_none());
+        let leuven = Demo.boundary("demo-leuven").await.unwrap().unwrap();
+        let all = PlacesProvider::search(&Demo, &belgium, &|| ())
+            .await
+            .unwrap();
+        let in_leuven = PlacesProvider::search(&Demo, &leuven, &|| ())
+            .await
+            .unwrap();
+        assert!(in_leuven.iter().all(|p| all.contains(p)));
+        assert!(all.iter().all(|p| belgium.shape.contains(p.lat, p.lng)));
+        assert!(all.iter().any(|p| p.id.starts_with("demo-antwerp-")));
+        assert!(!all.iter().any(|p| p.id.starts_with("demo-paris-")));
     }
 
     #[tokio::test]

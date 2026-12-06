@@ -1,7 +1,7 @@
 use super::*;
 
 /// A fake Overpass server: answers with `status` and one restaurant after `delay`.
-async fn fake_server(status: u16, delay: Duration) -> String {
+pub(super) async fn fake_server(status: u16, delay: Duration) -> String {
     use axum::http::StatusCode;
     let app = axum::Router::new().route(
         "/api/interpreter",

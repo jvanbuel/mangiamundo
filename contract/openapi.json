@@ -189,8 +189,15 @@
         "type": "string"
       },
       "AreaInfo": {
-        "description": "A place people pick as their location: a city or a postal code.",
+        "description": "Where the game is played: a city or a postal code people pick as their location, or\nthe country or the world around it.",
         "properties": {
+          "country": {
+            "description": "The country it lies in (ISO 3166-1 alpha-2, e.g. `BE`); `null` for the world and\nwhere the directory doesn't say.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "detail": {
             "description": "Where it is, to tell same-named areas apart: \"Vlaams-Brabant, Belgium\".",
             "type": [
@@ -224,6 +231,7 @@
           "name",
           "kind",
           "detail",
+          "country",
           "lat",
           "lng"
         ],
@@ -232,7 +240,9 @@
       "AreaKind": {
         "enum": [
           "city",
-          "postal_code"
+          "postal_code",
+          "country",
+          "world"
         ],
         "type": "string"
       },
@@ -246,10 +256,18 @@
               "fetched_at": {
                 "format": "int64",
                 "type": "integer"
+              },
+              "wider": {
+                "description": "The areas around it to widen the game to, narrowest first: a city's or postal\ncode's country (when known) and the world; a country's world; nothing for the world.",
+                "items": {
+                  "$ref": "#/components/schemas/AreaInfo"
+                },
+                "type": "array"
               }
             },
             "required": [
-              "fetched_at"
+              "fetched_at",
+              "wider"
             ],
             "type": "object"
           }
@@ -2801,7 +2819,7 @@
             "token": []
           }
         ],
-        "summary": "The places serving a country's food nearest to a point, nearest first, whatever area\nthey are in: for a country with nothing in the user's area, or to look further afield.\nPlaces come from the cached areas and the daily import, so far-away places are known only\nwhere somebody has played. An unknown country is a 404; one with no known place an empty list.",
+        "summary": "The places serving a country's food nearest to a point, nearest first, whatever area\nthey are in: for a country with nothing in the user's area, or to look further afield.\nPlaces come from the cached areas, the daily import of Belgium and a weekly worldwide import\nof up to 1,000 places per national cuisine, so for a common cuisine the nearest far-away\nplaces may be missing. An unknown country is a 404; one with no known place an empty list.",
         "tags": [
           "game"
         ]
@@ -2857,7 +2875,7 @@
             "token": []
           }
         ],
-        "summary": "Countries available in the area, progress, badges, profile, events and monthly quests.",
+        "summary": "Countries available in the area, progress, badges, profile, events and monthly quests.\nThe area can be a city or postal code, a whole country (`country-be`, which can take a\nfew minutes to load the first time) or `world`: every place known so far, in the areas\nanyone has played and from a weekly worldwide import of up to 1,000 places per national\ncuisine.",
         "tags": [
           "game"
         ]
@@ -2955,7 +2973,7 @@
             "token": []
           }
         ],
-        "summary": "Places in the area: open first, then closed, then unknown hours, alphabetical\nwithin each group.",
+        "summary": "Places in the area: open first, then closed, then unknown hours, alphabetical\nwithin each group. In a country or the world, nearest first within each group instead.",
         "tags": [
           "game"
         ]

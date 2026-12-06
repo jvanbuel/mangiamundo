@@ -1,4 +1,5 @@
-//! Sources of restaurant data and of the areas (cities and postal codes) they are grouped in.
+//! Sources of restaurant data and of the areas (cities, postal codes and whole countries)
+//! they are grouped in.
 
 use std::sync::Arc;
 
@@ -77,9 +78,14 @@ pub enum AreaKind {
     /// A city, town or municipality: every postal code in it.
     City,
     PostalCode,
+    /// A whole country, e.g. `country-be`: every place in it.
+    Country,
+    /// Every place the server knows, near or far.
+    World,
 }
 
-/// A place people pick as their location: a city or a postal code.
+/// Where the game is played: a city or a postal code people pick as their location, or
+/// the country or the world around it.
 #[derive(Debug, Clone, Serialize, PartialEq, utoipa::ToSchema)]
 pub struct AreaInfo {
     /// Opaque and URL-safe, prefixed with the directory name, e.g. `osm-relation-196311`.
@@ -90,6 +96,10 @@ pub struct AreaInfo {
     /// Where it is, to tell same-named areas apart: "Vlaams-Brabant, Belgium".
     #[schema(required = true)]
     pub detail: Option<String>,
+    /// The country it lies in (ISO 3166-1 alpha-2, e.g. `BE`); `null` for the world and
+    /// where the directory doesn't say.
+    #[schema(required = true)]
+    pub country: Option<String>,
     /// A central point, for the map.
     pub lat: f64,
     pub lng: f64,
@@ -129,7 +139,8 @@ pub trait AreaDirectory: Send + Sync {
     async fn search(&self, query: &str) -> anyhow::Result<Vec<AreaInfo>>;
     /// The city and postal code a point lies in.
     async fn locate(&self, lat: f64, lng: f64) -> anyhow::Result<Located>;
-    /// An area's outline, or `None` when the id is not a city or postal code.
+    /// An area's outline, or `None` when the id is not a city, postal code or country.
+    /// A country's id is `country-` and its code in lower case, e.g. `country-be`.
     async fn boundary(&self, id: &str) -> anyhow::Result<Option<Boundary>>;
     /// Quick suggestions while someone types, nearest first when `near` is known.
     async fn suggest(

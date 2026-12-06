@@ -156,6 +156,7 @@ data class Celebration(
 
 @Serializable
 data class Discover(
+    val area: DiscoverArea? = null,
     val countries: List<CountryProgress>,
     val continents: List<GroupProgress>,
     val world: GroupProgress,

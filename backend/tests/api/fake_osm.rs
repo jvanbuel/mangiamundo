@@ -62,6 +62,7 @@ pub async fn app_with_osm() -> (Router, Arc<AtomicI64>, Arc<FakeOsm>, sqlx::Sqli
                 name: "Leuven".into(),
                 kind: AreaKind::City,
                 detail: None,
+                country: None,
                 lat: 50.88,
                 lng: 4.7,
             },

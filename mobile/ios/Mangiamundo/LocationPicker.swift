@@ -14,7 +14,7 @@ struct LocationPicker: View {
             // The city and postal code found at the GPS position.
             if let location = model.location, location.options.count > 1 {
                 Picker("Area around you", selection: Binding(
-                    get: { location.area.id },
+                    get: { location.here.id },
                     set: { id in
                         if let option = location.options.first(where: { $0.id == id }) {
                             model.switchArea(option)
@@ -97,7 +97,7 @@ struct LocationPicker: View {
         } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(area.name)
-                Text([area.kind == .city ? "City" : "Postal code", area.detail].compactMap { $0 }.joined(separator: " · "))
+                Text([area.kind.label, area.detail].compactMap { $0 }.joined(separator: " · "))
                     .font(Theme.font(.caption))
                     .foregroundStyle(Theme.muted)
             }
@@ -134,6 +134,17 @@ struct LocationPicker: View {
                 failure = error.localizedDescription
             }
             searching = false
+        }
+    }
+}
+
+private extension AreaKind {
+    var label: String {
+        switch self {
+        case .city: return "City"
+        case .postalCode: return "Postal code"
+        case .country: return "Country"
+        case .world: return "World"
         }
     }
 }

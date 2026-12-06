@@ -23,6 +23,9 @@ pub struct Config {
     pub vapid_private_key: Option<String>,
     /// Contact sent to push services: a `mailto:` or `https:` URL.
     pub vapid_subject: String,
+    /// Seconds between two queries of the world import; 0 turns it off. See
+    /// [`crate::providers::osm::run_world_imports`].
+    pub world_import_gap_secs: u64,
     /// Seconds between passes over push subscriptions; 0 turns reminders off.
     pub push_interval_secs: u64,
     /// Where closed places are reported to OpenStreetMap. Unset in development, so
@@ -91,6 +94,11 @@ impl Config {
             resend_api_key: var("RESEND_API_KEY"),
             mail_from: var("MAIL_FROM")
                 .unwrap_or_else(|| "Mangiamundo <hello@mangiamundo.com>".into()),
+            world_import_gap_secs: var("WORLD_IMPORT_GAP_MINUTES")
+                .map(|v| v.parse::<u64>())
+                .transpose()?
+                .unwrap_or(30)
+                * 60,
             push_interval_secs: var("PUSH_INTERVAL_SECS")
                 .map(|v| v.parse())
                 .transpose()?

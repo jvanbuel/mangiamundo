@@ -14,17 +14,28 @@ use crate::providers::{Boundary, FoundPlace, Lookup, PlacesProvider};
 use crate::store;
 
 /// The area kept as a local copy: Belgium plus a margin, so border towns such as
-/// Lille, Maastricht and Aachen are covered too.
+/// Lille, Maastricht and Aachen are covered too. Belgium's outline reaches 2.39° east at
+/// sea, so the whole country is covered too and comes from the copy as well.
 pub const IMPORT_BBOX: Bbox = Bbox {
     south: 49.4,
-    west: 2.4,
+    west: 2.3,
     north: 51.6,
     east: 6.5,
 };
 /// How often the local copy is refreshed, and how soon a failed import is retried.
 const IMPORT_EVERY_SECS: i64 = 86_400;
 const IMPORT_RETRY: Duration = Duration::from_hours(1);
-const IMPORTED_AT: &str = "osm_import_at";
+/// Named after the box: a copy made for an earlier, smaller box doesn't count, so after the
+/// box grows nothing is served from the copy until an import of the new box is done.
+pub const IMPORTED_AT: &str = "osm_import_at:49.4,2.3,51.6,6.5";
+
+/// The box before it grew west, and the marker of a copy made for it. Until the first
+/// import of the new box is done, that copy still answers for areas wholly inside it.
+const OLD_BBOX: Bbox = Bbox {
+    west: 2.4,
+    ..IMPORT_BBOX
+};
+const OLD_IMPORTED_AT: &str = "osm_import_at";
 
 /// Downloads every place in [`IMPORT_BBOX`] into the local copy. One large query a
 /// day is kinder to the public servers than one per area, and a failure only delays
@@ -73,14 +84,26 @@ pub async fn run_imports(db: SqlitePool, overpass: Overpass) {
 
 /// True when the whole box lies inside the import box.
 pub(super) fn covered(b: Bbox) -> bool {
-    let i = IMPORT_BBOX;
+    inside(b, IMPORT_BBOX)
+}
+
+fn inside(b: Bbox, i: Bbox) -> bool {
     b.south >= i.south && b.north <= i.north && b.west >= i.west && b.east <= i.east
+}
+
+/// Whether there is a copy that holds the whole box: one of the current import box, or,
+/// until there is one, one of the old box for a box inside it.
+pub(super) async fn imported(db: &SqlitePool, bbox: Bbox) -> sqlx::Result<bool> {
+    if store::setting(db, IMPORTED_AT).await?.is_some() {
+        return Ok(true);
+    }
+    Ok(inside(bbox, OLD_BBOX) && store::setting(db, OLD_IMPORTED_AT).await?.is_some())
 }
 
 /// The places in an area from the local copy, or `None` when the copy doesn't cover it.
 async fn from_import(db: &SqlitePool, area: &Boundary) -> anyhow::Result<Option<Vec<FoundPlace>>> {
     let bbox = area.shape.bbox();
-    if !covered(bbox) || store::setting(db, IMPORTED_AT).await?.is_none() {
+    if !covered(bbox) || !imported(db, bbox).await? {
         return Ok(None);
     }
     let mut places = store::imported_in(db, bbox).await?;

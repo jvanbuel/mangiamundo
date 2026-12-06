@@ -81,8 +81,20 @@ describe('loadPlaces', () => {
 
 		vi.mocked(api.places).mockResolvedValue([place({ id: 'near' })]);
 		await discover.loadPlaces('JP');
-		expect(api.places).toHaveBeenCalledWith('city-leuven', 'JP', null);
+		expect(api.places).toHaveBeenCalledWith('city-leuven', 'JP', { lat: 50.88, lng: 4.7 });
 		expect(app.places.map((p) => p.id)).toEqual(['near']);
+	});
+
+	it('measures a widened game from the city searched for, not the middle of the country', async () => {
+		const leuven = app.location!.area;
+		app.location = {
+			...app.location!,
+			area: { ...leuven, id: 'country-be', kind: 'country', lat: 50.83, lng: 4.0 },
+			home: leuven
+		};
+		vi.mocked(api.places).mockResolvedValue([place()]);
+		await discover.loadPlaces('JP');
+		expect(api.places).toHaveBeenCalledWith('country-be', 'JP', { lat: 50.88, lng: 4.7 });
 	});
 
 	it('clears the list when no country is selected', async () => {

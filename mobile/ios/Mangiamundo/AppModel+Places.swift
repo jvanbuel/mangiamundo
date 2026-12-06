@@ -14,10 +14,13 @@ extension AppModel {
             placesLoading = true
             do {
                 let result: [Place]
+                // From the user when known, otherwise from the map pin, which stays on the city
+                // searched for when the game is widened to its country or the world.
+                let from = userPosition ?? (lat: here.lat, lng: here.lng)
                 if elsewhere(code) {
-                    result = try await api.nearest(country: code, from: userPosition ?? (lat: here.lat, lng: here.lng))
+                    result = try await api.nearest(country: code, from: from)
                 } else {
-                    result = try await api.places(areaID: here.area.id, country: code, from: userPosition)
+                    result = try await api.places(areaID: here.area.id, country: code, from: from)
                 }
                 guard !Task.isCancelled else { return }
                 places = result

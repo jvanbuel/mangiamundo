@@ -40,7 +40,7 @@ internal fun HomeList(
         modifier,
         contentPadding = PaddingValues(16.dp),
     ) {
-        item { Header(vm.location, onChange = onChangeLocation, onSettings = onSettings) }
+        item { Header(vm.location, vm.scopes, onChange = onChangeLocation, onScope = vm::widen, onSettings = onSettings) }
 
         when {
             vm.location == null -> item {

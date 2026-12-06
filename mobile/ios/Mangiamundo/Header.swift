@@ -27,10 +27,10 @@ struct Header: View {
                     HStack(spacing: 6) {
                         Image(systemName: location.fromGPS ? "location.fill" : "mappin")
                             .font(Theme.font(.footnote))
-                        Text(location.area.name)
+                        Text(location.here.name)
                             .font(Theme.font(.body, .bold))
                             .lineLimit(1)
-                        if location.area.kind == .postalCode {
+                        if location.here.kind == .postalCode {
                             Text("· postal code").foregroundStyle(Theme.muted)
                         }
                         Spacer()
@@ -42,6 +42,21 @@ struct Header: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Here, its whole country, or the world.
+                let scopes = model.scopes
+                if scopes.count > 1 {
+                    Picker("How far to look", selection: Binding(
+                        get: { location.area.id },
+                        set: { id in
+                            if let scope = scopes.first(where: { $0.id == id }) { model.widen(to: scope) }
+                        }
+                    )) {
+                        ForEach(scopes) { scope in
+                            Text(scope.name).tag(scope.id)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
             }
         }
     }

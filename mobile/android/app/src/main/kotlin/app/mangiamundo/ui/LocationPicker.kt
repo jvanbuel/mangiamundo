@@ -94,7 +94,7 @@ fun LocationPicker(vm: AppViewModel, onUseGps: () -> Unit, onDone: () -> Unit) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 location.options.forEachIndexed { index, option ->
                     SegmentedButton(
-                        selected = location.area.id == option.id,
+                        selected = location.here.id == option.id,
                         onClick = {
                             vm.switchArea(option)
                             onDone()
@@ -174,7 +174,12 @@ private fun AreaRow(area: Area, modifier: Modifier, onClick: () -> Unit) {
     val colors = LocalAppColors.current
     Column(modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(10.dp)) {
         Text(area.name, color = colors.text)
-        val kind = if (area.kind == AreaKind.CITY) "City" else "Postal code"
+        val kind = when (area.kind) {
+            AreaKind.CITY -> "City"
+            AreaKind.POSTAL_CODE -> "Postal code"
+            AreaKind.COUNTRY -> "Country"
+            AreaKind.WORLD -> "World"
+        }
         Text(listOfNotNull(kind, area.detail).joinToString(" · "), color = colors.muted, fontSize = 12.sp)
     }
 }

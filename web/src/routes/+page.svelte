@@ -55,7 +55,7 @@
 	<MapStage {systemDark} onselect={pick} />
 
 	<aside>
-		<PanelHeader {place} bind:pickerOpen bind:settingsOpen />
+		<PanelHeader bind:pickerOpen bind:settingsOpen />
 
 		{#if settingsOpen}
 			<SettingsCard />

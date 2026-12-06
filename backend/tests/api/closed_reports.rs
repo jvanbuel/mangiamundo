@@ -109,6 +109,7 @@ async fn the_second_closed_report_of_an_osm_place_posts_one_osm_note() {
                 name: "Leuven".into(),
                 kind: AreaKind::City,
                 detail: None,
+                country: None,
                 lat: 50.88,
                 lng: 4.7,
             },

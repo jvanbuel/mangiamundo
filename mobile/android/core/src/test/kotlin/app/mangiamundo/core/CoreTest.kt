@@ -177,6 +177,19 @@ class CoreTest {
     }
 
     @Test
+    fun aCityWidensToItsCountryAndTheWorld() {
+        val discover = json.decodeFromString<Discover>(fixture("discover"))
+        val area = discover.area!!
+        assertEquals(listOf("country-be", "world"), area.wider.map { it.id })
+        assertEquals(listOf(AreaKind.COUNTRY, AreaKind.WORLD), area.wider.map { it.kind })
+        val here = Area(area.id, "Leuven", lat = 50.88, lng = 4.7)
+        assertEquals(listOf(area.id, "country-be", "world"), scopesOf(here, null, discover).map { it.id })
+        assertEquals(emptyList<Area>(), scopesOf(here.copy(id = "elsewhere"), null, discover))
+        // Once widened, what was kept counts, whatever discover is about now.
+        assertEquals(listOf(area.id, "world"), scopesOf(here, area.wider.drop(1), null).map { it.id })
+    }
+
+    @Test
     fun areaProgressIsNullWhenNothingLoads() {
         assertEquals(AreaProgress(42, "Looking for restaurants"), json.decodeFromString<AreaProgress?>("""{"percent":42,"text":"Looking for restaurants"}"""))
         assertNull(json.decodeFromString<AreaProgress?>("null"))

@@ -38,3 +38,22 @@ fn queries_the_bounding_box() {
         "no rounding"
     );
 }
+
+#[test]
+fn the_world_query_asks_for_one_cuisine_everywhere_capped() {
+    let q = world_query("PE", 300, 1000);
+    assert!(
+        q.starts_with(
+            "[out:json][timeout:300];nwr[\"cuisine\"~\"(^ *|[;,] *)(peruvian|ceviche|chifa) *([;,]|$)\",i]"
+        ),
+        "{q}"
+    );
+    assert!(
+        q.ends_with("[\"name\"];out center tags 1000;"),
+        "no box: {q}"
+    );
+    let pt = world_query("PT", 300, 1000);
+    assert!(pt.contains("(portuguese)"), "{pt}");
+    // Underscored tags match their spaced spelling too.
+    assert!(world_query("GB", 300, 10).contains("fish[_ ]and[_ ]chips"));
+}

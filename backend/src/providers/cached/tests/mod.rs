@@ -53,6 +53,7 @@ fn info(id: &str, kind: AreaKind) -> AreaInfo {
         name: id.into(),
         kind,
         detail: None,
+        country: None,
         lat: 50.88,
         lng: 4.7,
     }
