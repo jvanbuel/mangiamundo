@@ -175,11 +175,86 @@ private val AppTypography = Typography().run {
     )
 }
 
-/** Follows the system light/dark setting. */
+private fun c(hex: Long) = Color(0xFF000000 or hex)
+
+/**
+ * A map theme unlocked by levelling up, in its light or dark version: the colours of
+ * web/src/lib/palettes.css over the classic ones. Medal colours never change, so gold,
+ * platinum and diamond mean the same on every theme. Unknown ids read as classic.
+ */
+fun AppColors.withPalette(palette: String, dark: Boolean): AppColors = when (palette) {
+    "night-market" -> if (dark) copy(
+        bg = c(0x120a1f), panel = c(0x1b1030), panelRaised = c(0x251742), line = c(0x3a2660),
+        ocean = c(0x0d0619), land = c(0x2a1d45), mapBorder = c(0x0d0619),
+        accent = c(0xff5cb6), accentText = c(0xff9ad3), onAccent = c(0x22041a), event = c(0xff5cb6),
+        available = c(0xe0409a), availableEdge = c(0xff8cc8), track = c(0x33215a),
+    ) else copy(
+        bg = c(0xf7f1fa), panel = c(0xffffff), panelRaised = c(0xf3e9f8), line = c(0xe3d3ec),
+        ocean = c(0xece0f4), land = c(0xfffafd), mapBorder = c(0xdccbe6),
+        accent = c(0xb8227a), accentText = c(0x9a1a66), onAccent = c(0xffffff), event = c(0xb8227a),
+        available = c(0xd0368f), availableEdge = c(0x9a1a66), track = c(0xeadcf1),
+    )
+    "spice-route" -> if (dark) copy(
+        bg = c(0x1c120c), panel = c(0x26180f), panelRaised = c(0x322016), line = c(0x4a3122),
+        ocean = c(0x150d08), land = c(0x3a271b), mapBorder = c(0x150d08),
+        accent = c(0xf08a5d), accentText = c(0xf5ad8b), onAccent = c(0x2a0f04), event = c(0xf08a5d),
+        available = c(0xe06a3c), availableEdge = c(0xf5ad8b), track = c(0x432c1e),
+    ) else copy(
+        bg = c(0xfaf3ea), panel = c(0xfffdf9), panelRaised = c(0xf5e9d9), line = c(0xe6d3bb),
+        ocean = c(0xecdcc2), land = c(0xfffaf2), mapBorder = c(0xd9c3a3),
+        accent = c(0xb4442a), accentText = c(0x94361f), onAccent = c(0xffffff), event = c(0xb4442a),
+        available = c(0xc4512f), availableEdge = c(0x8e3820), track = c(0xecdcc8),
+    )
+    "atlas" -> if (dark) copy(
+        bg = c(0x17150f), panel = c(0x211e16), panelRaised = c(0x2b271d), line = c(0x433c2c),
+        text = c(0xefe6d2), muted = c(0xb3a688),
+        ocean = c(0x10130f), land = c(0x36311f), mapBorder = c(0x10130f),
+        accent = c(0x6fbfa9), accentText = c(0x9ad6c4), onAccent = c(0x0b211b), event = c(0x6fbfa9),
+        available = c(0x4fa38d), availableEdge = c(0x9ad6c4), track = c(0x3a3427),
+    ) else copy(
+        bg = c(0xf1e8d6), panel = c(0xfbf6ea), panelRaised = c(0xefe4cd), line = c(0xd8c8a6),
+        text = c(0x2f2618), muted = c(0x6e5f45),
+        ocean = c(0xcddbd2), land = c(0xf8f0dc), mapBorder = c(0xb9a682),
+        accent = c(0x2f6f62), accentText = c(0x24584d), onAccent = c(0xffffff), event = c(0x2f6f62),
+        available = c(0x3a7d6e), availableEdge = c(0x24584d), track = c(0xe2d5b8),
+    )
+    "aurora" -> if (dark) copy(
+        bg = c(0x07121c), panel = c(0x0d1b29), panelRaised = c(0x142638), line = c(0x233d55),
+        ocean = c(0x050c16), land = c(0x1b2d40), mapBorder = c(0x050c16),
+        accent = c(0x9d86ff), accentText = c(0xc0b2ff), onAccent = c(0x150a3a), event = c(0x9d86ff),
+        available = c(0x7c5cff), availableEdge = c(0xb9a8ff), track = c(0x1e3448),
+    ) else copy(
+        bg = c(0xeef1f8), panel = c(0xffffff), panelRaised = c(0xe9edf8), line = c(0xd3dcec),
+        ocean = c(0xdfe3f7), land = c(0xfbfcff), mapBorder = c(0xcfd5ea),
+        accent = c(0x5b3fd9), accentText = c(0x4a30b8), onAccent = c(0xffffff), event = c(0x5b3fd9),
+        available = c(0x6a4ee8), availableEdge = c(0x4a30b8), track = c(0xdde2f2),
+    )
+    else -> this
+}
+
+/** Three colours to preview a map theme or card style by: sea, land, and a lit country. */
+val SWATCHES: Map<String, Map<String, List<Color>>> = mapOf(
+    "theme" to mapOf(
+        "classic" to listOf(c(0xdbe5ef), c(0xfbfaf7), c(0x2873c2)),
+        "night-market" to listOf(c(0x1a0f2e), c(0x2e2148), c(0xe0409a)),
+        "spice-route" to listOf(c(0xecdcc2), c(0xfffaf2), c(0xc4512f)),
+        "atlas" to listOf(c(0xcddbd2), c(0xf8f0dc), c(0x3a7d6e)),
+        "aurora" to listOf(c(0x0d1b29), c(0x1b2d40), c(0x7c5cff)),
+    ),
+    "card" to mapOf(
+        "classic" to listOf(c(0xdbe5ef), c(0xffffff), c(0x2873c2)),
+        "postcard" to listOf(c(0xd6e4de), c(0xfbf4e4), c(0xb5462f)),
+        "night-market" to listOf(c(0x1a0f2e), c(0x140a24), c(0xe0409a)),
+        "gilded" to listOf(c(0x1f2a38), c(0x16202c), c(0xe0a100)),
+        "aurora" to listOf(c(0x1d0f3a), c(0x2ee6a8), c(0x7c5cff)),
+    ),
+)
+
+/** Follows the system light/dark setting, in the map theme [palette] (an unlocked theme's id). */
 @Composable
-fun MangiamundoTheme(content: @Composable () -> Unit) {
+fun MangiamundoTheme(palette: String = "classic", content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val colors = if (dark) DarkColors else LightColors
+    val colors = (if (dark) DarkColors else LightColors).withPalette(palette, dark)
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = colors.accent,
         onPrimary = colors.onAccent,

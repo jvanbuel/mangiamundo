@@ -13,6 +13,22 @@ final class ContractTests: XCTestCase {
         return try decoder.decode(T.self, from: Data(contentsOf: url))
     }
 
+    func testLevelRewardsComeGroupedWithTheNextOnesDescribed() throws {
+        let profile = try decode(Discover.self, "discover").profile
+        XCTAssertEqual(profile.title, "Snack Scout")
+        let rewards = try XCTUnwrap(profile.rewards)
+        XCTAssertEqual(rewards.first { $0.id == "night-market" }?.kind, .theme)
+        XCTAssertEqual(byLevel(rewards).map(\.level), Array(1...12))
+        let next = try XCTUnwrap(nextRewards(profile))
+        XCTAssertEqual(next.level, 3)
+        XCTAssertEqual(describe(next.rewards), "Street Food Seeker title and Postcard share card")
+        // A chosen theme shows only while it is unlocked; classic otherwise.
+        XCTAssertEqual(shownReward(profile, .theme, "night-market"), "night-market")
+        XCTAssertEqual(shownReward(profile, .theme, "aurora"), Palette.classic)
+        XCTAssertEqual(shownReward(profile, .card, "night-market"), Palette.classic, "a theme id is not a card")
+        XCTAssertEqual(shownReward(nil, .card, "postcard"), Palette.classic)
+    }
+
     func testDecodesContractFixtures() throws {
         XCTAssertGreaterThan(try decode(Catalog.self, "countries").countries.count, 200)
         let discover = try decode(Discover.self, "discover")

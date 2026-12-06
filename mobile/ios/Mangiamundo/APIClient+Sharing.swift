@@ -2,9 +2,11 @@ import Foundation
 
 /// Public pages of the user's progress and check-ins.
 extension APIClient {
-    /// Makes (or moves to this area) the public page of the user's progress.
-    func shareProgress(areaID: String) async throws -> ShareLink {
-        try decode(await write("POST", "/api/share?\(area(areaID))"))
+    /// Makes (or moves to this area) the public page of the user's progress, in the card
+    /// `style` given: the id of an unlocked card reward, or the server's default when nil.
+    func shareProgress(areaID: String, style: String? = nil) async throws -> ShareLink {
+        let style = style.map { "&style=\(encode($0))" } ?? ""
+        return try decode(await write("POST", "/api/share?\(area(areaID))\(style)"))
     }
 
     /// Turns the public page off.

@@ -30,6 +30,8 @@ import app.mangiamundo.core.Discover
 import app.mangiamundo.core.GroupProgress
 import app.mangiamundo.core.Place
 import app.mangiamundo.core.Profile
+import app.mangiamundo.core.LevelReward
+import app.mangiamundo.core.LevelRewardKind
 import app.mangiamundo.core.Visit
 import app.mangiamundo.core.Day
 import app.mangiamundo.core.Hours
@@ -88,8 +90,26 @@ class ScreensTest {
             Badge("continent-EU", BadgeKind.CONTINENT, "Europe", "", 2, 3, false),
             Badge("world", BadgeKind.WORLD, "Whole world", "", 4, 10, false),
         ),
-        profile = Profile(xp = 300, level = 2, levelXp = 100, nextLevelXp = 400, visits = 10, countries = 4),
+        profile = Profile(
+            xp = 300, level = 2, levelXp = 100, nextLevelXp = 400, visits = 10, countries = 4,
+            title = "Snack Scout", rewards = rewards(level = 2),
+        ),
     )
+
+    /** The start of the server's ladder, unlocked up to [level]. */
+    private fun rewards(level: Int) = listOf(
+        Triple(1, LevelRewardKind.TITLE, "nibbler" to "Curious Nibbler"),
+        Triple(1, LevelRewardKind.THEME, "classic" to "Classic"),
+        Triple(1, LevelRewardKind.CARD, "classic" to "Classic"),
+        Triple(2, LevelRewardKind.TITLE, "snack-scout" to "Snack Scout"),
+        Triple(2, LevelRewardKind.THEME, "night-market" to "Night Market"),
+        Triple(3, LevelRewardKind.TITLE, "street-food-seeker" to "Street Food Seeker"),
+        Triple(3, LevelRewardKind.CARD, "postcard" to "Postcard"),
+        Triple(4, LevelRewardKind.TITLE, "spice-hunter" to "Spice Hunter"),
+        Triple(4, LevelRewardKind.THEME, "spice-route" to "Spice Route"),
+        Triple(5, LevelRewardKind.CARD, "night-market" to "Night Market"),
+        Triple(6, LevelRewardKind.THEME, "atlas" to "Atlas"),
+    ).map { (at, kind, idName) -> LevelReward(idName.first, kind, idName.second, "A sample description.", at, at <= level) }
 
     @Composable
     private fun Home(kind: ProjectionKind, camera: Camera) {
@@ -122,11 +142,32 @@ class ScreensTest {
         }
     }
 
-    private fun snapshot(dark: Boolean, content: @Composable () -> Unit) {
+    private fun snapshot(dark: Boolean, palette: String = "classic", content: @Composable () -> Unit) {
         paparazzi.unsafeUpdateConfig(
             DeviceConfig.PIXEL_6.copy(nightMode = if (dark) NightMode.NIGHT else NightMode.NOTNIGHT),
         )
-        paparazzi.snapshot { MangiamundoTheme { content() } }
+        paparazzi.snapshot { MangiamundoTheme(palette) { content() } }
+    }
+
+    /** The passport in an unlocked map theme, with the rewards ladder open and a card picked. */
+    @Composable
+    private fun Rewards(level: Int, palette: String, card: String) {
+        val colors = LocalAppColors.current
+        val rewards = rewards(level)
+        val title = rewards.last { it.kind == LevelRewardKind.TITLE && it.unlocked }.name
+        val profile = discover.profile.copy(level = level, title = title, rewards = rewards)
+        Column(Modifier.fillMaxSize().background(colors.panel).padding(16.dp)) {
+            Passport(discover.copy(profile = profile), onShare = {}, choices = RewardChoices(palette, card) {})
+            RewardsSummary(profile, RewardChoices(palette, card) {}, startOpen = true)
+        }
+    }
+
+    @Test
+    fun rewardsNightMarketDark() = snapshot(dark = true, palette = "night-market") { Rewards(level = 2, "night-market", "classic") }
+
+    @Test
+    fun rewardsAtlasLight() = snapshot(dark = false, palette = "atlas") {
+        Rewards(level = 6, "atlas", "postcard")
     }
 
     @Test

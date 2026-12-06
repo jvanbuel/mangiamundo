@@ -10,7 +10,9 @@ struct Passport: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Level \(profile.level)").font(Theme.font(.subheadline, .bold))
+                        (Text("Level \(profile.level)")
+                            + Text(profile.title.map { "  \($0)" } ?? "").foregroundColor(Theme.discoveredText))
+                            .font(Theme.font(.subheadline, .bold))
                         Spacer()
                         Text("\(profile.xp) / \(profile.nextLevelXp) XP")
                             .font(Theme.font(.subheadline))
@@ -19,6 +21,7 @@ struct Passport: View {
                     }
                     Bar(part: profile.xp - profile.levelXp, whole: profile.nextLevelXp - profile.levelXp)
                 }
+                RewardsSummary(profile: profile)
 
                 VStack(spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
@@ -40,6 +43,7 @@ struct Passport: View {
                 }
 
                 if discover.placesVisited > 0 {
+                    RewardPicker(rewards: profile.rewards ?? [], kind: .card, chosen: model.shownCardStyle, label: "Card")
                     HStack(spacing: 10) {
                         Button { model.shareProgress() } label: {
                             Label(model.sharing ? "Preparing…" : "Share my map", systemImage: "square.and.arrow.up")

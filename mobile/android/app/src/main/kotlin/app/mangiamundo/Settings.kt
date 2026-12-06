@@ -50,6 +50,16 @@ class Settings(context: Context) : TokenStore {
         get() = if (prefs.getString("projection", null) == "flat") ProjectionKind.FLAT else ProjectionKind.GLOBE
         set(value) = prefs.edit { putString("projection", if (value == ProjectionKind.FLAT) "flat" else "globe") }
 
+    /** The map theme chosen among those levels unlocked. */
+    var palette: String
+        get() = prefs.getString("palette", null) ?: "classic"
+        set(value) = prefs.edit { putString("palette", value) }
+
+    /** The share-card style chosen among those levels unlocked. */
+    var cardStyle: String
+        get() = prefs.getString("cardStyle", null) ?: "classic"
+        set(value) = prefs.edit { putString("cardStyle", value) }
+
     var location: SavedLocation?
         get() {
             val area = prefs.getString("area", null) ?: return null

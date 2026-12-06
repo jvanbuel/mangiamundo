@@ -10,6 +10,8 @@ struct MangiamundoApp: App {
         WindowGroup {
             ContentView()
                 .environment(model)
+                // The unlocked map theme in use; every Theme colour follows it.
+                .environment(\.palette, model.shownPalette)
                 .tint(Theme.accent)
                 .overlay {
                     if loaderShown {

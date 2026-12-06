@@ -15,10 +15,11 @@ internal class ShareModel(private val vm: AppViewModel) {
     /** Whether a share sheet is being prepared. */
     var sharing by mutableStateOf(false); private set
 
-    /** Shares the map of the current area through a public page, made on first use. */
+    /** Shares the map of the current area through a public page, made on first use, in the card style chosen. */
     fun shareProgress() {
         val areaId = vm.location?.area?.id ?: return
-        share { api.shareProgress(areaId) }
+        val style = vm.shownCardStyle
+        share { api.shareProgress(areaId, style) }
     }
 
     fun shareVisit(visitId: Long) = share { api.shareVisit(visitId) }

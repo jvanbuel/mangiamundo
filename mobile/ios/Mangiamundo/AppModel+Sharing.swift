@@ -3,10 +3,12 @@ import UIKit
 
 /// Sharing public pages of the user's progress and check-ins.
 extension AppModel {
-    /// Shares the map of the current area through a public page, made on first use.
+    /// Shares the map of the current area through a public page, made on first use, in
+    /// the card style chosen.
     func shareProgress() {
         guard let areaID = location?.area.id else { return }
-        share { try await self.api.shareProgress(areaID: areaID) }
+        let style = shownCardStyle
+        share { try await self.api.shareProgress(areaID: areaID, style: style) }
     }
 
     func shareVisit(_ id: Int) {

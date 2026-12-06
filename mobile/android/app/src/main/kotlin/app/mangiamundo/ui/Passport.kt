@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.mangiamundo.core.Discover
+import app.mangiamundo.core.LevelRewardKind
 
 @Composable
 private fun StatRow(label: String, value: Int, total: Int? = null) {
@@ -36,19 +37,31 @@ private fun StatRow(label: String, value: Int, total: Int? = null) {
     }
 }
 
+/** Level, title and what's next, progress, and sharing in the card style chosen among [choices]. */
 @Composable
-fun Passport(discover: Discover, sharing: Boolean = false, onShare: (() -> Unit)? = null) {
+fun Passport(discover: Discover, sharing: Boolean = false, onShare: (() -> Unit)? = null, choices: RewardChoices? = null) {
     val colors = LocalAppColors.current
     val profile = discover.profile
     Card {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("Level ${profile.level}", style = MaterialTheme.typography.titleSmall, color = colors.text, modifier = Modifier.weight(1f))
+                    Text(
+                        buildAnnotatedString {
+                            append("Level ${profile.level}")
+                            if (profile.title.isNotEmpty()) {
+                                withStyle(SpanStyle(color = colors.discoveredText)) { append("  ${profile.title}") }
+                            }
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.text,
+                        modifier = Modifier.weight(1f),
+                    )
                     Text("${profile.xp} / ${profile.nextLevelXp} XP", style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                 }
                 Bar(fraction(profile.xp - profile.levelXp, profile.nextLevelXp - profile.levelXp), Modifier.fillMaxWidth())
             }
+            RewardsSummary(profile, choices)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatRow("Countries tasted", discover.world.discovered, discover.world.available)
                 Bar(fraction(discover.world.discovered, discover.world.available), Modifier.fillMaxWidth())
@@ -69,6 +82,9 @@ fun Passport(discover: Discover, sharing: Boolean = false, onShare: (() -> Unit)
                 }
             }
             if (onShare != null && discover.placesVisited > 0) {
+                if (choices != null) {
+                    RewardPicker(profile.rewards, LevelRewardKind.CARD, choices.cardStyle, choices.onUse, label = "Card")
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ChunkyButton(if (sharing) "Preparing…" else "Share my map", onClick = onShare, enabled = !sharing, icon = Icons.Rounded.Share)
                     Text("Makes a public link to your map, level and badges.", style = MaterialTheme.typography.bodySmall, color = colors.muted)

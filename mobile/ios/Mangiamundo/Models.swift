@@ -105,6 +105,44 @@ struct Profile: Decodable {
     /// Months in a row with a check-in; a month without one yet doesn't break it until it's over.
     let streak: Int?
     let bestStreak: Int?
+    /// The name that goes with the level, like "Snack Scout". Missing from older servers.
+    let title: String?
+    /// Everything levels unlock, in level order, with whether this level has.
+    let rewards: [LevelReward]?
+}
+
+enum LevelRewardKind: String, Decodable {
+    case title, theme, card
+    /// A kind from a newer server. The reward is listed without a way to use it.
+    case unknown
+
+    init(from decoder: Decoder) throws {
+        self = LevelRewardKind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+
+    /// What it's called: "title", "map theme" or "share card".
+    var label: String {
+        switch self {
+        case .title: "title"
+        case .theme: "map theme"
+        case .card: "share card"
+        case .unknown: "reward"
+        }
+    }
+}
+
+/// One thing a level unlocks: a title, a map theme or a share-card style.
+struct LevelReward: Decodable, Identifiable, Equatable {
+    /// Stable within its kind: a theme's id is stored, a card style's id is sent when sharing.
+    let id: String
+    let kind: LevelRewardKind
+    let name: String
+    let description: String
+    let level: Int
+    let unlocked: Bool
+
+    /// Unique across kinds, for lists.
+    var key: String { "\(kind.rawValue)-\(id)" }
 }
 
 enum EventStatus: String, Decodable {

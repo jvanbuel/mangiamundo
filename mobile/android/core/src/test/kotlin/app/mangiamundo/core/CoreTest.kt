@@ -29,6 +29,24 @@ class CoreTest {
     private fun fixture(name: String) = File("../../../contract/$name.json").readText()
 
     @Test
+    fun levelRewardsComeGroupedWithTheNextOnesDescribed() {
+        val profile = json.decodeFromString<Discover>(fixture("discover")).profile
+        assertEquals("Snack Scout", profile.title)
+        assertEquals(LevelRewardKind.THEME, profile.rewards.first { it.id == "night-market" }.kind)
+        val levels = byLevel(profile.rewards)
+        assertEquals((1..12).toList(), levels.map { it.level })
+        val next = assertNotNull(nextRewards(profile))
+        assertEquals(3, next.level)
+        assertEquals("Street Food Seeker title and Postcard share card", describe(next.rewards))
+        assertNull(nextRewards(profile.copy(rewards = profile.rewards.map { it.copy(unlocked = true) })))
+        // A chosen theme shows only while it is unlocked; classic otherwise.
+        assertEquals("night-market", shownReward(profile, LevelRewardKind.THEME, "night-market"))
+        assertEquals(CLASSIC, shownReward(profile, LevelRewardKind.THEME, "aurora"))
+        assertEquals(CLASSIC, shownReward(profile, LevelRewardKind.CARD, "night-market"), "a theme id is not a card")
+        assertEquals(CLASSIC, shownReward(null, LevelRewardKind.CARD, "postcard"))
+    }
+
+    @Test
     fun decodesContractFixtures() {
         assertTrue(json.decodeFromString<Catalog>(fixture("countries")).countries.size > 200)
         val discover = json.decodeFromString<Discover>(fixture("discover"))

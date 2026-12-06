@@ -16,6 +16,7 @@ struct SettingsSheet: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Settings").font(Theme.font(.title3, .black))
+            ThemeSetting()
             if googleInstalled { DirectionsSetting() }
             AccountSection()
             Button("Map data © OpenStreetMap contributors") {
@@ -35,6 +36,28 @@ struct SettingsSheet: View {
             BuildLine(server: model.server)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The map themes levels unlocked, to choose from; nothing while only classic is.
+struct ThemeSetting: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let rewards = model.discover?.profile.rewards ?? []
+        let themes = rewards.filter { $0.kind == .theme }
+        if themes.filter(\.unlocked).count > 1 {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Map theme").font(Theme.font(.subheadline, .bold))
+                RewardPicker(rewards: rewards, kind: .theme, chosen: model.shownPalette)
+                if let next = themes.first(where: { !$0.unlocked }) {
+                    Text("Level \(next.level) unlocks \(next.name).")
+                        .font(Theme.font(.caption))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            .padding(.top, 16)
+        }
     }
 }
 

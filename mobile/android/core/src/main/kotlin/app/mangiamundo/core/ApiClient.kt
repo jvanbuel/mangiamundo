@@ -89,9 +89,12 @@ class ApiClient(
     suspend fun removeVisit(visitId: Long, areaId: String): VisitRemoved =
         json.decodeFromString(http.write("DELETE", "/api/visits/$visitId?${area(areaId)}&${tz()}"))
 
-    /** Makes (or moves to this area) the public page of the user's progress. */
-    suspend fun shareProgress(areaId: String): ShareLink =
-        json.decodeFromString(http.write("POST", "/api/share?${area(areaId)}"))
+    /**
+     * Makes (or moves to this area) the public page of the user's progress, in the card
+     * [style] given: the id of an unlocked card reward, or the server's default when null.
+     */
+    suspend fun shareProgress(areaId: String, style: String? = null): ShareLink =
+        json.decodeFromString(http.write("POST", "/api/share?${area(areaId)}" + (style?.let { "&style=${encode(it)}" } ?: "")))
 
     /** Turns the public page off. */
     suspend fun unshareProgress() {

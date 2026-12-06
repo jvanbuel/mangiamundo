@@ -76,6 +76,33 @@ data class Profile(
     /** Months in a row with a check-in; a month without one yet doesn't break it until it's over. */
     val streak: Int = 0,
     @SerialName("best_streak") val bestStreak: Int = 0,
+    /** The name that goes with the level, like "Snack Scout". */
+    val title: String = "",
+    /** Everything levels unlock, in level order, with whether this level has. */
+    val rewards: List<LevelReward> = emptyList(),
+)
+
+@Serializable
+enum class LevelRewardKind {
+    @SerialName("title") TITLE,
+    @SerialName("theme") THEME,
+    @SerialName("card") CARD,
+
+    /** A kind from a newer server. The reward is listed without a way to use it. */
+    UNKNOWN,
+}
+
+/** One thing a level unlocks: a title, a map theme or a share-card style. */
+@Serializable
+data class LevelReward(
+    /** Stable within its kind: a theme's id is stored, a card style's id is sent when sharing. */
+    val id: String,
+    /** Unknown kinds from a newer server read as [LevelRewardKind.UNKNOWN]. */
+    val kind: LevelRewardKind = LevelRewardKind.UNKNOWN,
+    val name: String,
+    val description: String,
+    val level: Int,
+    val unlocked: Boolean,
 )
 
 @Serializable

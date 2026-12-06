@@ -15,6 +15,9 @@ import app.mangiamundo.core.Catalog
 import app.mangiamundo.core.Celebration
 import app.mangiamundo.core.Country
 import app.mangiamundo.core.Discover
+import app.mangiamundo.core.LevelReward
+import app.mangiamundo.core.LevelRewardKind
+import app.mangiamundo.core.shownReward
 import app.mangiamundo.core.Area
 import app.mangiamundo.core.AreaProgress
 import app.mangiamundo.core.Place
@@ -96,6 +99,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var projection by mutableStateOf(settings.projection); private set
     var camera by mutableStateOf(Camera())
 
+    /** The map theme and share-card style chosen; see [shownPalette] and [shownCardStyle]. */
+    var palette by mutableStateOf(settings.palette); private set
+    var cardStyle by mutableStateOf(settings.cardStyle); private set
+    /** The chosen map theme while the level has it unlocked, classic otherwise. */
+    val shownPalette: String get() = shownReward(discover?.profile, LevelRewardKind.THEME, palette)
+    val shownCardStyle: String get() = shownReward(discover?.profile, LevelRewardKind.CARD, cardStyle)
+
     internal val messageChannel = Channel<String>(Channel.BUFFERED)
     /** Short announcements (badges, discoveries, errors) for the snackbar. */
     val messages = messageChannel.receiveAsFlow()
@@ -119,6 +129,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun changeProjection(kind: ProjectionKind) {
         projection = kind
         settings.projection = kind
+    }
+
+    fun changePalette(id: String) {
+        palette = id
+        settings.palette = id
+    }
+
+    fun changeCardStyle(id: String) {
+        cardStyle = id
+        settings.cardStyle = id
+    }
+
+    /** Puts an unlocked theme or card style to use; titles follow the level by themselves. */
+    fun useReward(reward: LevelReward) = when (reward.kind) {
+        LevelRewardKind.THEME -> changePalette(reward.id)
+        LevelRewardKind.CARD -> changeCardStyle(reward.id)
+        else -> Unit
     }
 
     /** Picks a city or postal code from a search. */

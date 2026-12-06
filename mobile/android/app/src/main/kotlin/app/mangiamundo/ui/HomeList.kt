@@ -60,7 +60,14 @@ internal fun HomeList(
                 item(key = "add") { addLink() }
             }
             else -> {
-                item { Passport(discover, sharing = vm.sharing, onShare = vm::shareProgress) }
+                item {
+                    Passport(
+                        discover,
+                        sharing = vm.sharing,
+                        onShare = vm::shareProgress,
+                        choices = RewardChoices(vm.shownPalette, vm.shownCardStyle, vm::useReward),
+                    )
+                }
                 val open = vm.selected
                 if (open == null && vm.celebrations.isNotEmpty()) {
                     item { ComingUp(vm.celebrations, vm.remindersOn, toggleReminders, vm::country, onOpen = vm::select) }

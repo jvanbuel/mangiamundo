@@ -113,7 +113,13 @@ internal fun SettingsSheet(vm: AppViewModel, snackbar: SnackbarHostState, onClos
     ModalBottomSheet(onDismissRequest = onClose, containerColor = colors.panel) {
         Box {
             Box(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-                SettingsPanel(vm.server) { AccountSection(vm) }
+                SettingsPanel(
+                    vm.server,
+                    theme = {
+                        val rewards = vm.discover?.profile?.rewards.orEmpty()
+                        ThemeSection(rewards, vm.shownPalette, vm::useReward)
+                    },
+                ) { AccountSection(vm) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.TopCenter))
         }

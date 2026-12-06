@@ -63,6 +63,9 @@ final class AppModel {
 
     private(set) var projection = ProjectionKind.globe
     private(set) var directionsWith = DirectionsPreference.ask
+    /// The map theme and share-card style chosen; see `shownPalette` and `shownCardStyle`.
+    private(set) var palette = Palette.classic
+    private(set) var cardStyle = Palette.classic
     var camera = Camera()
     /// Short announcements (badges, discoveries, errors), newest last.
     private(set) var toasts: [Toast] = []
@@ -105,6 +108,8 @@ final class AppModel {
         if let raw = defaults.string(forKey: "mangiamundo.projection"), let kind = ProjectionKind(rawValue: raw) {
             projection = kind
         }
+        palette = defaults.string(forKey: "mangiamundo.palette") ?? Palette.classic
+        cardStyle = defaults.string(forKey: "mangiamundo.cardStyle") ?? Palette.classic
         if let data = defaults.data(forKey: Self.recentKey),
            let saved = try? JSONDecoder().decode([Area].self, from: data) {
             recentAreas = saved
@@ -151,6 +156,24 @@ final class AppModel {
     func setProjection(_ kind: ProjectionKind) {
         projection = kind
         defaults.set(kind.rawValue, forKey: "mangiamundo.projection")
+    }
+
+    /// The chosen map theme while the level has it unlocked, classic otherwise.
+    var shownPalette: String { shownReward(discover?.profile, .theme, palette) }
+    var shownCardStyle: String { shownReward(discover?.profile, .card, cardStyle) }
+
+    /// Puts an unlocked theme or card style to use; titles follow the level by themselves.
+    func use(_ reward: LevelReward) {
+        switch reward.kind {
+        case .theme:
+            palette = reward.id
+            defaults.set(reward.id, forKey: "mangiamundo.palette")
+        case .card:
+            cardStyle = reward.id
+            defaults.set(reward.id, forKey: "mangiamundo.cardStyle")
+        case .title, .unknown:
+            break
+        }
     }
 
     func setDirectionsWith(_ preference: DirectionsPreference) {

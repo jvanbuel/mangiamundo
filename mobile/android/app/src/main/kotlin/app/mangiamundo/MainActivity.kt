@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
         setContent {
-            MangiamundoTheme {
+            MangiamundoTheme(vm.shownPalette) {
                 AppScreen(vm)
             }
         }

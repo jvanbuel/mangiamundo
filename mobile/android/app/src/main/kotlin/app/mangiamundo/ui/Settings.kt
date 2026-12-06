@@ -14,14 +14,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.mangiamundo.BuildConfig
+import app.mangiamundo.core.LevelReward
+import app.mangiamundo.core.LevelRewardKind
 
 /** Rarely needed things, kept off the main screen. */
 @Composable
-fun SettingsPanel(server: String?, account: @Composable () -> Unit = {}) {
+fun SettingsPanel(server: String?, theme: @Composable () -> Unit = {}, account: @Composable () -> Unit = {}) {
     val colors = LocalAppColors.current
     val context = LocalContext.current
     Column {
         Text("Settings", style = MaterialTheme.typography.titleLarge, color = colors.text)
+        theme()
         account()
         Text(
             "Map data © OpenStreetMap contributors",
@@ -36,6 +39,22 @@ fun SettingsPanel(server: String?, account: @Composable () -> Unit = {}) {
             modifier = Modifier.padding(top = 12.dp).clickable { context.open("https://mangiamundo.com/privacy/") },
         )
         BuildLine(server)
+    }
+}
+
+/** The map themes levels unlocked, to choose from; nothing while only classic is. */
+@Composable
+fun ThemeSection(rewards: List<LevelReward>, chosen: String, onPick: (LevelReward) -> Unit) {
+    val themes = rewards.filter { it.kind == LevelRewardKind.THEME }
+    if (themes.count { it.unlocked } < 2) return
+    val colors = LocalAppColors.current
+    val next = themes.firstOrNull { !it.unlocked }
+    Column(Modifier.padding(top = 16.dp)) {
+        Text("Map theme", style = MaterialTheme.typography.titleMedium, color = colors.text)
+        RewardPicker(rewards, LevelRewardKind.THEME, chosen, onPick, Modifier.padding(top = 8.dp))
+        if (next != null) {
+            Text("Level ${next.level} unlocks ${next.name}.", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        }
     }
 }
 
