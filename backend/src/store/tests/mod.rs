@@ -1,7 +1,6 @@
 mod additions;
 mod imported;
 mod matching;
-mod migrations;
 mod nearest;
 
 use chrono::NaiveDate;
