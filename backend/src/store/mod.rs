@@ -57,10 +57,30 @@ pub async fn connect(url: &str) -> anyhow::Result<SqlitePool> {
 
 /// Brings the database up to date: the migrations, then what they leave to the server.
 pub(crate) async fn migrate(pool: &SqlitePool) -> anyhow::Result<()> {
+    renumber_card_style(pool).await?;
     sqlx::migrate!().run(pool).await?;
     let hashed = crate::account::hash_plain_tokens(pool).await?;
     if hashed > 0 {
         tracing::info!(hashed, "session tokens are now kept as hashes");
+    }
+    Ok(())
+}
+
+/// Two migrations were once both numbered 0019, and a server started with them applied one
+/// before it failed on the other. Where that was the card style, now 0021, its record moves
+/// there, so 0019 (the areas' country) still runs and the card style doesn't run twice.
+async fn renumber_card_style(pool: &SqlitePool) -> sqlx::Result<()> {
+    let migrated: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations')",
+    )
+    .fetch_one(pool)
+    .await?;
+    if migrated {
+        sqlx::query(
+            "UPDATE _sqlx_migrations SET version = 21 WHERE version = 19 AND description = 'card style'",
+        )
+        .execute(pool)
+        .await?;
     }
     Ok(())
 }
