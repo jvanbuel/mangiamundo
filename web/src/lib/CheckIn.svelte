@@ -26,32 +26,25 @@
 </button>
 
 <style>
-	/* Chunky, pressable buttons: a solid face on a darker lower edge. */
 	.check {
-		--face: var(--accent);
 		flex: none;
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		padding: 9px 14px 11px;
+		min-height: 40px;
+		padding: 0 14px;
 		border-radius: 12px;
-		background: var(--face);
-		color: var(--on-accent);
+		border: 1px solid var(--line);
+		background: var(--panel);
+		color: var(--accent-text);
 		font-size: var(--text-sm);
 		font-weight: 700;
-		box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--face) 70%, #000);
-	}
-
-	.check:active {
-		padding: 10px 14px;
-		box-shadow: none;
 	}
 
 	.check.done {
+		border-color: transparent;
 		background: color-mix(in srgb, var(--discovered) 20%, var(--panel));
 		color: var(--discovered-text);
-		box-shadow: none;
-		padding: 10px 14px;
 	}
 
 	.check:disabled {

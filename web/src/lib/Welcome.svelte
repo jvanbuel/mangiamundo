@@ -5,19 +5,19 @@
 <div class="card welcome">
 	<h2>Which of the world's kitchens are near you?</h2>
 	<p class="muted">
-		Tell us where you are and we will light up every country whose kitchen you can visit nearby.
+		People from all over the world cook in your city. Tell us where you are and discover whose food you can
+		eat nearby, and what they are celebrating.
 	</p>
 	<LocationPicker />
 	<p class="muted about">
-		Check in at restaurants to taste each country's food and earn levels and badges. No account
-		needed: your progress stays on this device. Signing in with Google, Apple or email is optional
-		and only keeps your progress on all your devices. <a href="/privacy/">Privacy policy</a>
+		No account needed: the places you visit are kept for this device. Signing in with Google, Apple or
+		email is optional and only keeps them on all your devices. <a href="/privacy/">Privacy policy</a>
 	</p>
 </div>
 
 <style>
-	.about {
-		margin: 12px 0 0;
+	.card .about {
+		margin: 14px 0 0;
 		font-size: var(--text-xs);
 	}
 

@@ -10,7 +10,7 @@
 <div class="tip" style:left="{hover.x}px" style:top="{hover.y}px">
 	<strong>{info.country?.flag ?? ''} {hover.name}</strong>
 	{#if info.progress}
-		<span>{info.progress.visited} of {info.progress.places} {info.progress.places === 1 ? 'place' : 'places'} visited</span>
+		<span>{info.progress.places} {info.progress.places === 1 ? 'place' : 'places'} to eat</span>
 	{:else}
 		<span>Not found in this area</span>
 	{/if}

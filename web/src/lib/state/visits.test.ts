@@ -75,12 +75,22 @@ describe('toggleVisit, checking in', () => {
 		expect(api.checkIn).toHaveBeenCalledWith('osm-node-1', 'city-leuven', { lat: 50.1, lng: 4.2 });
 	});
 
-	it('announces what the visit unlocked', async () => {
+	it('announces a first taste of a country, and nothing else the visit unlocked', async () => {
+		const none = { country: null, badge: null, level: null, title: '', text: '' };
 		vi.mocked(api.checkIn).mockResolvedValue(
-			checkedIn({ unlocked: [{ kind: 'country', country: 'ET', badge: null, level: null, title: 'Ethiopia!', text: 'A new country' }] })
+			checkedIn({ unlocked: [{ ...none, kind: 'country', country: 'ET' }, { ...none, kind: 'level', level: 2 }] })
 		);
+		app.discover = { ...discover('before'), countries: [{ code: 'ET', status: 'available' }] } as unknown as typeof app.discover;
 		await visits.toggleVisit(place());
-		expect(app.toasts).toEqual([expect.objectContaining({ icon: { text: '🇪🇹' }, title: 'Ethiopia!', text: 'A new country' })]);
+		expect(app.toasts).toEqual([expect.objectContaining({ icon: { text: '🇪🇹' }, title: 'Your first taste of ET' })]);
+	});
+
+	it('does not announce a country tasted before', async () => {
+		const unlocked = [{ kind: 'country' as const, country: 'ET', badge: null, level: null, title: 'Ethiopia: platinum', text: '' }];
+		vi.mocked(api.checkIn).mockResolvedValue(checkedIn({ unlocked }));
+		app.discover = { ...discover('before'), countries: [{ code: 'ET', status: 'discovered' }] } as unknown as typeof app.discover;
+		await visits.toggleVisit(place());
+		expect(app.toasts).toEqual([]);
 	});
 
 	it('keeps the visit but not the progress once the user has moved to another area', async () => {

@@ -1,32 +1,16 @@
 <script lang="ts">
 	import Bell from '@lucide/svelte/icons/bell';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
+	import { dayNumber, month, when } from './celebrations';
 	import { app, country, select, toggleReminders } from './state.svelte';
 	import type { Celebration } from './types';
 
 	let { celebrations }: { celebrations: Celebration[] } = $props();
 
-	// One by default, so the list of countries stays in view.
+	// One by default, so the countries stay close by.
 	let expanded = $state(false);
 	const shown = $derived(celebrations.slice(0, expanded ? 4 : 1));
 	const more = $derived(Math.min(celebrations.length, 4) - 1);
-	const today = new Date().toISOString().slice(0, 10);
-
-	const parse = (day: string) => new Date(`${day}T12:00:00Z`);
-	const month = (day: string) => parse(day).toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' });
-	const dayNumber = (day: string) => parse(day).getUTCDate();
-
-	function when(c: Celebration): string {
-		if (c.starts <= today) return c.ends > today ? 'On now' : 'Today';
-		const days = Math.round((parse(c.starts).getTime() - parse(today).getTime()) / 86_400_000);
-		return days === 1 ? 'Tomorrow' : `In ${days} days`;
-	}
-
-	function nearbyText(c: Celebration): string {
-		const total = c.nearby.reduce((sum, n) => sum + n.places, 0);
-		const flags = c.nearby.map((n) => country(n.code)?.flag ?? '').join(' ');
-		return `${flags} ${total} ${total === 1 ? 'place' : 'places'} nearby`;
-	}
 </script>
 
 <section>
@@ -54,16 +38,23 @@
 	<ul>
 		{#each shown as c (c.id + c.starts)}
 			<li>
-				<button onclick={() => select(c.nearby[0].code)}>
-					<span class="date" aria-hidden="true">
-						<span class="month">{month(c.starts)}</span>
-						<span class="day">{dayNumber(c.starts)}</span>
-					</span>
-					<span class="text">
-						<span class="title">{c.title}</span>
-						<span class="muted">{when(c)}{c.approximate ? ' (date may shift)' : ''} · {nearbyText(c)}</span>
-					</span>
-				</button>
+				<span class="date" aria-hidden="true">
+					<span class="month">{month(c.starts)}</span>
+					<span class="day">{dayNumber(c.starts)}</span>
+				</span>
+				<div class="text">
+					<h3>{c.title}</h3>
+					<span class="muted">{when(c)}</span>
+					<p>{c.description}</p>
+					<div class="where">
+						{#each c.nearby.slice(0, 4) as n (n.code)}
+							<button onclick={() => select(n.code)}>
+								<span aria-hidden="true">{country(n.code)?.flag}</span>
+								{country(n.code)?.name ?? n.code} <span class="muted">{n.places}</span>
+							</button>
+						{/each}
+					</div>
+				</div>
 			</li>
 		{/each}
 	</ul>
@@ -119,13 +110,11 @@
 		border-top: 1px solid var(--line);
 	}
 
-	li button {
-		width: 100%;
+	li {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 12px;
 		padding: 10px 0;
-		text-align: left;
 	}
 
 	/* A little tear-off calendar page. */
@@ -166,14 +155,36 @@
 
 	.text {
 		display: grid;
+		gap: 2px;
 		min-width: 0;
 	}
 
-	.title {
-		font-weight: 700;
+	h3 {
+		font-size: var(--text-base);
 	}
 
 	.text .muted {
 		font-size: var(--text-sm);
+	}
+
+	.text p {
+		margin: 2px 0 6px;
+	}
+
+	/* The countries celebrating, each to the places here that cook its food. */
+	.where {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.where button {
+		min-height: 36px;
+		padding: 4px 12px;
+		border-radius: 999px;
+		border: 1px solid var(--line);
+		background: var(--panel);
+		font-size: var(--text-sm);
+		font-weight: 700;
 	}
 </style>

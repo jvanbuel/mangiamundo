@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import AddEntry from '#lib/AddEntry.svelte';
+	import CityIntro from '#lib/CityIntro.svelte';
 	import Badges from '#lib/Badges.svelte';
 	import CountryDetail from '#lib/CountryDetail.svelte';
 	import ComingUp from '#lib/ComingUp.svelte';
@@ -23,8 +24,25 @@
 	const selected = $derived(app.discover?.countries.find((c) => c.code === app.selected) ?? null);
 	/** Open: a country's list, with its progress when the area has places of it. */
 	const open = $derived(app.selected && app.discover ? app.selected : null);
-	const earned = $derived(app.discover?.badges.filter((b) => b.earned).length ?? 0);
 	const place = $derived(app.location?.area.name ?? null);
+
+	// A country or place opens at its top, and going back returns to where the list was. On a
+	// phone the page scrolls; beside the map only the panel does.
+	let panel = $state<HTMLElement>();
+	const depth = $derived(app.placeId ? 2 : open ? 1 : 0);
+	const view = $derived(app.placeId ?? open ?? '');
+	const scroller = () => (matchMedia('(max-width: 760px)').matches ? document.scrollingElement : panel);
+	const left = [0, 0, 0];
+	let was = { view: '', depth: 0 };
+	$effect.pre(() => {
+		if (view !== was.view) left[was.depth] = scroller()?.scrollTop ?? 0;
+	});
+	$effect(() => {
+		if (view === was.view) return;
+		const top = depth < was.depth ? left[depth] : 0;
+		was = { view, depth };
+		scroller()?.scrollTo({ top });
+	});
 
 	let systemDark = $state(false);
 
@@ -33,6 +51,7 @@
 	$effect.pre(() => applyPalette(palette));
 
 	onMount(() => {
+		history.scrollRestoration = 'manual';
 		init();
 		const media = matchMedia('(prefers-color-scheme: dark)');
 		const update = () => (systemDark = media.matches);
@@ -58,7 +77,7 @@
 <main>
 	<MapStage {systemDark} {palette} onselect={pick} />
 
-	<aside>
+	<aside bind:this={panel}>
 		<PanelHeader bind:pickerOpen bind:settingsOpen />
 
 		{#if settingsOpen}
@@ -77,7 +96,7 @@
 				<button class="retry" onclick={refresh}>Try again</button>
 			</div>
 		{:else if !app.discover}
-			<p class="muted pad">Scouting restaurants in {place}…</p>
+			<p class="muted pad">Looking for kitchens in {place}…</p>
 		{:else if app.discover.world.available === 0 && !open && !app.placeId}
 			<!-- A country tapped on the map still opens, with its nearest places elsewhere. -->
 			<div class="card">
@@ -89,33 +108,25 @@
 			</div>
 			<AddEntry bind:adding />
 		{:else}
-			<!-- Progress is for the overview; a country or place gets the room to itself. -->
-			{#if !open && !app.placeId}
-				<div class="card" class:dim={app.loading}><Passport discover={app.discover} areaId={app.location.area.id} /></div>
-			{/if}
-
-			{#if app.celebrations.length && !open && !app.placeId}
-				<div class="card"><ComingUp celebrations={app.celebrations} /></div>
-			{/if}
-
 			{#if app.placeId}
 				<section><PlaceDetail place={app.detail} /></section>
 			{:else if open}
 				<section><CountryDetail code={open} progress={selected} onback={() => select(null)} /></section>
 			{:else}
 				<div class="tabs" role="tablist">
-					<button role="tab" aria-selected={app.tab === 'countries'} onclick={() => (app.tab = 'countries')}>
-						Countries <span>{app.discover.world.available}</span>
-					</button>
-					<button role="tab" aria-selected={app.tab === 'badges'} onclick={() => (app.tab = 'badges')}>
-						Badges <span>{earned}/{app.discover.badges.length}</span>
-					</button>
+					<button role="tab" aria-selected={app.tab === 'countries'} onclick={() => (app.tab = 'countries')}>Discover</button>
+					<button role="tab" aria-selected={app.tab === 'badges'} onclick={() => (app.tab = 'badges')}>Your journey</button>
 				</div>
 				{#if app.tab === 'countries'}
+					<div class:dim={app.loading}><CityIntro discover={app.discover} place={place ?? ''} /></div>
+					{#if app.celebrations.length}
+						<div class="card"><ComingUp celebrations={app.celebrations} /></div>
+					{/if}
 					<CountryList discover={app.discover} onselect={select} />
 					{#if !adding}<UnknownFood areaId={app.location.area.id} />{/if}
 					<AddEntry bind:adding />
 				{:else}
+					<div class="card" class:dim={app.loading}><Passport discover={app.discover} areaId={app.location.area.id} /></div>
 					<Badges badges={app.discover.badges} events={app.discover.events} quests={app.discover.quests} />
 				{/if}
 			{/if}
@@ -164,7 +175,7 @@
 		transition: opacity 0.2s;
 	}
 
-	.card.dim {
+	.dim {
 		opacity: 0.6;
 	}
 
@@ -208,25 +219,23 @@
 		border-bottom-color: var(--accent);
 	}
 
-	.tabs span {
-		font-weight: 500;
-		font-size: var(--text-xs);
-		color: var(--muted);
-		margin-left: 4px;
-	}
-
+	/* On a phone the whole page scrolls, the map with it. */
 	@media (max-width: 760px) {
 		main {
-			grid-template-columns: 1fr;
-			grid-template-rows: 34dvh 1fr;
+			display: block;
+			height: auto;
 		}
 
 		aside {
-			grid-column: 1;
-			grid-row: 2;
+			position: relative;
+			z-index: 2;
+			min-height: calc(70svh + 16px);
+			margin-top: -16px;
+			padding: 12px 16px 28px;
+			overflow: visible;
 			border-right: 0;
-			border-top: 1px solid var(--line);
-			padding: 14px 16px 28px;
+			border-radius: 18px 18px 0 0;
+			box-shadow: 0 -2px 12px var(--shadow);
 		}
 	}
 </style>

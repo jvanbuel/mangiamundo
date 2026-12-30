@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Gem from '@lucide/svelte/icons/gem';
+	import Check from '@lucide/svelte/icons/check';
 	import { country } from './state.svelte';
-	import { STATUS_LABELS, type Discover } from './types';
+	import type { Discover } from './types';
 
 	let { discover, onselect }: { discover: Discover; onselect: (code: string) => void } = $props();
 
@@ -20,20 +20,19 @@
 
 {#each groups as group (group.continent.code)}
 	<section>
-		<h3>
-			{group.continent.name}
-			<span>{group.continent.discovered}/{group.continent.available}</span>
-		</h3>
+		<h3>{group.continent.name}</h3>
 		<ul>
 			{#each group.countries as entry (entry.code)}
 				<li>
 					<button onclick={() => onselect(entry.code)}>
 						<span class="flag" aria-hidden="true">{entry.info?.flag}</span>
-						<span class="name">{entry.info?.name ?? entry.code}</span>
-						<span class="count">{entry.visited}/{entry.places}</span>
-						<span class="mark {entry.status}" title={STATUS_LABELS[entry.status]}>
-							{#if entry.status === 'completed'}<Gem size={10} strokeWidth={3} aria-hidden="true" />{/if}
+						<span class="text">
+							<span class="name">{entry.info?.name ?? entry.code}</span>
+							<span class="muted">{entry.places} {entry.places === 1 ? 'place' : 'places'}</span>
 						</span>
+						{#if entry.visited > 0}
+							<span class="tasted" title="Tasted"><Check size={14} strokeWidth={3} aria-label="Tasted" /></span>
+						{/if}
 					</button>
 				</li>
 			{/each}
@@ -43,81 +42,64 @@
 
 <style>
 	section + section {
-		margin-top: 16px;
+		margin-top: 8px;
 	}
 
 	h3 {
-		display: flex;
-		justify-content: space-between;
 		font-size: var(--text-base);
-		font-weight: 700;
-		letter-spacing: 0;
-		padding: 0 8px 6px;
-	}
-
-	h3 span {
-		font-weight: 500;
-		font-size: var(--text-sm);
-		color: var(--muted);
-		font-variant-numeric: tabular-nums;
+		margin-bottom: 8px;
 	}
 
 	ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: 8px;
 	}
 
 	button {
 		width: 100%;
-		display: grid;
-		grid-template-columns: 26px 1fr auto 14px;
+		height: 100%;
+		min-height: 58px;
+		display: flex;
 		align-items: center;
 		gap: 10px;
-		padding: 10px 8px;
-		border-radius: 10px;
+		padding: 8px 10px;
+		border-radius: 12px;
+		background: var(--panel-raised);
 		text-align: left;
 	}
 
 	button:hover {
-		background: var(--panel-raised);
+		background: color-mix(in srgb, var(--accent) 12%, var(--panel-raised));
 	}
 
 	.flag {
-		font-size: 20px;
+		font-size: 26px;
 		line-height: 1;
 	}
 
-	.count {
-		color: var(--muted);
-		font-size: var(--text-sm);
-		font-variant-numeric: tabular-nums;
-	}
-
-	/* Status by shape as well as colour: ring, half full, full, full with a gem. */
-	.mark {
-		width: 14px;
-		height: 14px;
+	.text {
+		flex: 1;
+		min-width: 0;
 		display: grid;
-		place-items: center;
-		border-radius: 50%;
-		border: 2px solid var(--available-edge);
-		background: var(--available);
+		line-height: 1.25;
 	}
 
-	.mark.discovered {
-		border-color: var(--discovered);
-		background: linear-gradient(to top, var(--discovered) 50%, transparent 50%);
+	.name {
+		font-weight: 700;
+		overflow-wrap: anywhere;
 	}
 
-	.mark.platinum {
-		border-color: var(--platinum-edge);
-		background: var(--platinum-metal);
+	.text .muted {
+		font-size: var(--text-sm);
 	}
 
-	.mark.completed {
-		border-color: var(--completed-edge);
-		background: var(--diamond);
-		color: var(--on-completed);
+	.tasted {
+		flex: none;
+		display: grid;
+		color: var(--discovered-text);
 	}
 </style>
