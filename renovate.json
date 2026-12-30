@@ -1,0 +1,29 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "main has no required checks, so platformAutomerge is off: Renovate merges once every check has passed, where GitHub would merge straight away. Each merge deploys, hence the weekly schedule.",
+  "extends": ["config:recommended"],
+  "schedule": ["before 7am on Monday"],
+  "minimumReleaseAge": "3 days",
+  "platformAutomerge": false,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "packageRules": [
+    {
+      "description": "Major versions wait for a review",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "sqlx migrates the production database at start, and the tests only migrate new ones",
+      "matchPackageNames": ["sqlx"],
+      "automerge": false
+    },
+    {
+      "description": "The Kotlin plugins only build at one shared version",
+      "matchPackageNames": ["org.jetbrains.kotlin.**"],
+      "groupName": "kotlin"
+    }
+  ]
+}
