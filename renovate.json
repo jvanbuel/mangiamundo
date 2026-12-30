@@ -16,6 +16,11 @@
       "automerge": true
     },
     {
+      "description": "sqlx migrates the production database at start, and the tests only migrate new ones",
+      "matchPackageNames": ["sqlx"],
+      "automerge": false
+    },
+    {
       "description": "The Kotlin plugins only build at one shared version",
       "matchPackageNames": ["org.jetbrains.kotlin.**"],
       "groupName": "kotlin"
