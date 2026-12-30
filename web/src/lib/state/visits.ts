@@ -1,20 +1,16 @@
 import * as api from '../api';
-import { type Place, type Unlocked, type Visit, visitedToday } from '../types';
-import { app, country, message, toast, type ToastIcon } from './app.svelte';
+import { type Discover, type Place, type Unlocked, type Visit, visitedToday } from '../types';
+import { app, country, message, toast } from './app.svelte';
 import { currentGeneration } from './account';
 import { closePlace, loadPlace } from './details';
 import { recentFix } from './location';
 
-/** Announces what the server says a check-in unlocked. */
-function announce(unlocked: Unlocked[]) {
-	for (const u of unlocked) {
-		const icon: ToastIcon =
-			u.kind === 'country' ? { text: country(u.country ?? '')?.flag ?? '' }
-			: u.kind === 'badge' && u.badge ? { badge: u.badge }
-			: u.kind === 'event' ? { badge: 'event' }
-			: u.kind === 'level' ? { text: String(u.level ?? '') }
-			: null;
-		toast(icon, u.title, u.text);
+/** Announces a first taste of a country. Levels, badges and medals wait on "Your journey". */
+function announce(unlocked: Unlocked[], before: Discover) {
+	for (const { country: code } of unlocked) {
+		if (!code || before.countries.some((c) => c.code === code && c.status !== 'available')) continue;
+		const info = country(code);
+		toast(info ? { text: info.flag } : null, `Your first taste of ${info?.name ?? code}`, 'It is on your map now.');
 	}
 }
 
@@ -39,7 +35,7 @@ export async function toggleVisit(place: Place) {
 			// Details still loading may have read the visits from before this change.
 			if (app.placeId === place.id && !app.detail) void loadPlace(place.id);
 			if (result.progress && stillHere()) app.discover = { ...result.progress, area: before.area };
-			announce(result.unlocked);
+			announce(result.unlocked, before);
 		} else {
 			const result = await api.removeVisit(place.visits[0].id, location.area.id).catch(async (error) => {
 				if (!(error instanceof api.ApiError && error.code === 'not_found')) throw error;

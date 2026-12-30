@@ -1,14 +1,16 @@
 <script lang="ts">
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import CheckIn from './CheckIn.svelte';
+	import { when } from './celebrations';
 	import { app, country, openPlace } from './state.svelte';
-	import { distance, STATUS_LABELS, type CountryProgress, type Place } from './types';
+	import { distance, type CountryProgress, type Place } from './types';
 
 	/** `progress` is null for a country the area has no place of: the list is then the
 	 * nearest places elsewhere, nearest first. */
 	let { code, progress, onback }: { code: string; progress: CountryProgress | null; onback: () => void } = $props();
 
 	const info = $derived(country(code));
+	const celebration = $derived(app.celebrations.find((c) => c.nearby.some((n) => n.code === code)));
 	const area = $derived(app.location?.area.name ?? 'this area');
 
 	// The API sorts open places first, then closed, then unknown hours.
@@ -42,14 +44,16 @@
 			{#if !progress}
 				None in {area} yet
 			{:else}
-				{#if progress.status !== 'available'}{STATUS_LABELS[progress.status]} · {/if}{progress.visited} of {progress.places} {progress.places === 1 ? 'place' : 'places'} visited
-				{#if progress.status !== 'completed'}· {progress.goal - progress.visited} more for diamond{/if}
+				{progress.places} {progress.places === 1 ? 'place' : 'places'} in {area}{progress.visited ? ` · you have been to ${progress.visited}` : ''}
 			{/if}
 		</p>
 	</div>
 </header>
-{#if progress}
-	<div class="bar"><span class={progress.status} style:width="{Math.min(progress.visited / progress.goal, 1) * 100}%"></span></div>
+{#if celebration}
+	<aside>
+		<strong>{celebration.title}</strong> <span class="muted">{when(celebration)}</span>
+		<p>{celebration.description}</p>
+	</aside>
 {/if}
 
 {#if app.placesLoading}
@@ -123,17 +127,12 @@
 		margin-top: 4px;
 	}
 
-	.bar span.discovered {
-		background: var(--discovered);
-	}
-
-	.bar span.platinum {
-		background: var(--platinum-metal);
-	}
-
-	/* A full bar in icy blue with a bright band, so it reads at 6px tall. */
-	.bar span.completed {
-		background: linear-gradient(90deg, var(--completed-edge), #bfeaff 50%, var(--completed-edge));
+	/* What this country celebrates next, and eats then. */
+	aside {
+		margin: 4px 0 8px;
+		padding: 12px 14px;
+		border-radius: 12px;
+		background: var(--panel-raised);
 	}
 
 	ul {

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import MapPin from '@lucide/svelte/icons/map-pin';
-	import Navigation from '@lucide/svelte/icons/navigation';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Settings from '@lucide/svelte/icons/settings';
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import ScopeSwitch from './ScopeSwitch.svelte';
@@ -25,8 +24,20 @@
 </script>
 
 <header>
-	<h1>
-		<img src="/icon.svg" alt="" width="32" height="32" />Mangiamundo
+	<div class="top">
+		<img class="logo" src="/icon.svg" alt="" width="32" height="32" />
+		<h1 class:sr-only={app.location}>Mangiamundo</h1>
+		{#if app.location}
+			<button
+				class="where"
+				aria-expanded={pickerOpen}
+				aria-label="{homeOf(app.location).name}. {pickerOpen ? 'Close' : 'Change place'}"
+				onclick={() => { pickerOpen = !pickerOpen; settingsOpen = false; }}
+			>
+				<span class="name">{homeOf(app.location).name}</span>
+				<ChevronDown size={18} strokeWidth={2.5} aria-hidden="true" />
+			</button>
+		{/if}
 		{#if app.account}
 			<!-- Whether this device is signed in, always in view; opens the account settings. -->
 			<button
@@ -50,27 +61,29 @@
 		<button class="gear" aria-label="Settings" aria-expanded={settingsOpen} onclick={() => { settingsOpen = !settingsOpen; pickerOpen = false; }}>
 			<Settings size={20} aria-hidden="true" />
 		</button>
-	</h1>
+	</div>
 	{#if !app.location}<p class="tagline">Eat the world, start with your city</p>{/if}
-	{#if app.location}
-		<button class="where" aria-expanded={pickerOpen} onclick={() => { pickerOpen = !pickerOpen; settingsOpen = false; }}>
-			{#if app.location.source === 'gps'}<Navigation size={15} strokeWidth={2.5} aria-hidden="true" />{:else}<MapPin size={15} strokeWidth={2.5} aria-hidden="true" />{/if}
-			<span class="name">{homeOf(app.location).name}</span>
-			{#if homeOf(app.location).kind === 'postal_code'}<span class="muted">· postal code</span>{/if}
-			<span class="change">{pickerOpen ? 'Close' : 'Change'}</span>
-		</button>
-		<ScopeSwitch />
-	{/if}
+	{#if !app.placeId}<ScopeSwitch />{/if}
 </header>
 
 <style>
-	h1 {
-		font-size: var(--text-xl);
-	}
-
-	h1 {
+	.top {
 		display: flex;
 		align-items: center;
+	}
+
+	h1,
+	.where {
+		font-size: var(--text-xl);
+		font-weight: 900;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	.tagline {
@@ -79,7 +92,7 @@
 		font-weight: 700;
 	}
 
-	h1 img {
+	.logo {
 		margin-right: 10px;
 		border-radius: 9px;
 	}
@@ -87,30 +100,31 @@
 	.where {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		width: 100%;
-		margin-top: 10px;
-		padding: 9px 12px;
-		border-radius: 10px;
-		border: 1px solid var(--line);
-		text-align: left;
+		gap: 4px;
+		min-width: 0;
+		min-height: 44px;
+		margin-right: 8px;
 	}
 
 	.where .name {
-		font-weight: 700;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	.where .change {
-		margin-left: auto;
+	.where :global(svg) {
+		flex: none;
 		color: var(--accent);
-		font-size: var(--text-sm);
+		transition: transform 0.15s;
+	}
+
+	.where[aria-expanded='true'] :global(svg) {
+		transform: rotate(180deg);
 	}
 
 	/* 44px to tap, without pushing the heading around. */
 	.who {
+		flex: none;
 		margin-left: auto;
 		display: inline-flex;
 		align-items: center;
@@ -156,6 +170,7 @@
 	}
 
 	.gear {
+		flex: none;
 		margin: -12px -12px -12px 4px;
 		display: flex;
 		padding: 12px;

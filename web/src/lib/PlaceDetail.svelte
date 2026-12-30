@@ -47,9 +47,9 @@
 	</header>
 
 	<div class="actions">
-		<CheckIn {place} />
-		<a href={directions(place.lat, place.lng)} target="_blank" rel="noopener">Directions</a>
+		<a class="primary" href={directions(place.lat, place.lng)} target="_blank" rel="noopener">Directions</a>
 		{#if place.url}<a href={place.url} target="_blank" rel="noopener">Website</a>{/if}
+		<CheckIn {place} />
 	</div>
 
 	{#if app.spun === place.id}
@@ -141,15 +141,27 @@
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
-		gap: 16px;
-		margin-bottom: 10px;
+		gap: 8px;
+		margin-bottom: 14px;
 		font-size: var(--text-sm);
 		font-weight: 700;
 	}
 
 	.actions a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 0 14px;
+		border-radius: 12px;
+		border: 1px solid var(--line);
 		text-decoration: none;
-		padding: 12px 0;
+		color: var(--accent-text);
+	}
+
+	.actions .primary {
+		border-color: transparent;
+		background: var(--accent);
+		color: var(--on-accent);
 	}
 
 	/* Small chunky buttons, like the check-in one but on the panel colour. */

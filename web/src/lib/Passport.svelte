@@ -41,22 +41,11 @@
 	{#if discover.places_visited === 0}
 		<!-- All zeros say nothing yet: one line on how to start instead. -->
 		<div class="start">
-			<strong>Level {profile.level} · {profile.title}</strong>
-			<p class="muted">Check in at a restaurant to taste the first of your {discover.world.available} countries. Levels unlock titles, map themes and share cards.</p>
+			<strong>Your journey starts at the first table</strong>
+			<p class="muted">Check in where you eat and this page keeps track of the countries you have tasted.</p>
 		</div>
 		{@render rewards()}
 	{:else}
-	<div class="stat">
-		<div class="row">
-			<span>Level {profile.level} <span class="title">{profile.title}</span></span>
-			<span class="muted">{profile.xp} / {profile.next_level_xp} XP</span>
-		</div>
-		<div class="bar">
-			<span style:width="{pct(profile.xp - profile.level_xp, profile.next_level_xp - profile.level_xp)}%"></span>
-		</div>
-	</div>
-	{@render rewards()}
-
 	<div class="stat">
 		<div class="row">
 			<span>Countries tasted</span>
@@ -73,6 +62,17 @@
 			<dd>{profile.streak} <span class="muted">{profile.streak === 1 ? 'month' : 'months'} · best {profile.best_streak}</span></dd>
 		</div>
 	</dl>
+
+	<div class="stat">
+		<div class="row">
+			<span>Level {profile.level} <span class="title">{profile.title}</span></span>
+			<span class="muted">{profile.xp} / {profile.next_level_xp} XP</span>
+		</div>
+		<div class="bar">
+			<span style:width="{pct(profile.xp - profile.level_xp, profile.next_level_xp - profile.level_xp)}%"></span>
+		</div>
+	</div>
+	{@render rewards()}
 
 	<div class="share">
 		<ShareButton
@@ -128,8 +128,6 @@
 		grid-template-columns: 1fr 1fr;
 		gap: 8px;
 		margin: 0;
-		padding-top: 12px;
-		border-top: 1px solid var(--line);
 	}
 
 	dt {
